@@ -3228,7 +3228,8 @@ function getTelegramConfig() {
           topicId: (parsed.topicId !== undefined && parsed.topicId !== null ? String(parsed.topicId).trim() : ''),
           portalUrl: (parsed.portalUrl || '').trim(),
           enabled: parsed.enabled !== undefined ? !!parsed.enabled : true,
-          autoAlertLive: parsed.autoAlertLive !== undefined ? !!parsed.autoAlertLive : true
+          autoAlertLive: parsed.autoAlertLive !== undefined ? !!parsed.autoAlertLive : true,
+          autoAlertSync: parsed.autoAlertSync !== undefined ? !!parsed.autoAlertSync : true
         };
       }
     }
@@ -3241,7 +3242,8 @@ function getTelegramConfig() {
     topicId: '',
     portalUrl: '',
     enabled: true,
-    autoAlertLive: true
+    autoAlertLive: true,
+    autoAlertSync: true
   };
 }
 
@@ -3253,7 +3255,8 @@ function saveTelegramConfig(cfg) {
     topicId: (cfg.topicId !== undefined && cfg.topicId !== null ? String(cfg.topicId).trim() : ''),
     portalUrl: (cfg.portalUrl || '').trim(),
     enabled: cfg.enabled !== undefined ? !!cfg.enabled : true,
-    autoAlertLive: cfg.autoAlertLive !== undefined ? !!cfg.autoAlertLive : true
+    autoAlertLive: cfg.autoAlertLive !== undefined ? !!cfg.autoAlertLive : true,
+    autoAlertSync: cfg.autoAlertSync !== undefined ? !!cfg.autoAlertSync : true
   };
   try {
     if (typeof localStorage !== 'undefined') {
@@ -3514,6 +3517,132 @@ async function testTelegramNotification(customConfig = null) {
     isTest: true,
     message_thread_id: cfg.topicId,
     reply_markup: reply_markup
+  });
+}
+
+const _recentSyncTelegramNotifs = new Map();
+
+function _formatISTDateTime(dateInput = null) {
+  let d = new Date();
+  if (dateInput) {
+    const parsed = new Date(dateInput);
+    if (!isNaN(parsed.getTime())) d = parsed;
+  }
+  return {
+    dateStr: d.toLocaleDateString('en-IN', {
+      timeZone: 'Asia/Kolkata',
+      weekday: 'short',
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric'
+    }),
+    timeStr: d.toLocaleTimeString('en-IN', {
+      timeZone: 'Asia/Kolkata',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: true
+    })
+  };
+}
+
+async function sendTelegramSyncNotification(syncData, customConfig = null) {
+  let cfg = customConfig || getTelegramConfig();
+  if (!cfg || !cfg.botToken || !cfg.chatId) {
+    cfg = await loadTelegramConfigFromServer();
+  }
+  if (!cfg || !cfg.botToken || !cfg.chatId) {
+    return { success: false, error: 'NOT_CONFIGURED', description: 'Telegram credentials not set' };
+  }
+  if (cfg.enabled === false || cfg.autoAlertSync === false) {
+    return { success: false, error: 'DISABLED', description: 'YouTube auto-sync Telegram alerts are disabled' };
+  }
+
+  const videos = Array.isArray(syncData && syncData.videos) ? syncData.videos : [];
+  if (!videos.length) {
+    return { success: false, error: 'NO_VIDEOS', description: 'No newly synced videos to notify' };
+  }
+
+  // Prevent duplicate spam if two admin tabs sync the same batch within 60s
+  const chapKey = String(syncData.chapterId || '');
+  const dedupeKey = chapKey + '::' + videos.map(v => v.url || v.title || '').join('|');
+  const nowTs = Date.now();
+  const prevTs = _recentSyncTelegramNotifs.get(dedupeKey) || 0;
+  if (nowTs - prevTs < 60000) {
+    return { success: false, error: 'DUPLICATE_SKIPPED', skippedDuplicate: true };
+  }
+  _recentSyncTelegramNotifs.set(dedupeKey, nowTs);
+  if (_recentSyncTelegramNotifs.size > 100) {
+    const oldestKey = _recentSyncTelegramNotifs.keys().next().value;
+    _recentSyncTelegramNotifs.delete(oldestKey);
+  }
+
+  const subjectName = (syncData.subjectName || 'Course').trim().toUpperCase();
+  const chapterName = (syncData.chapterName || syncData.playlistTitle || 'Recorded Classes').trim();
+  const { dateStr, timeStr } = _formatISTDateTime();
+
+  const portalBase = (cfg.portalUrl || (typeof window !== 'undefined' ? window.location.origin : '')).trim().replace(/\/+$/, '');
+  const portalHomeLink = portalBase ? `${portalBase}/index.html` : '';
+  const hasHttpPortal = portalBase && (portalBase.startsWith('http://') || portalBase.startsWith('https://'));
+
+  let targetLink = portalHomeLink;
+  let btnLabel = '🌐 Open Student Portal';
+
+  let message = '';
+  if (videos.length === 1) {
+    const v = videos[0];
+    const lecTitle = (v.title || 'New Lecture').trim();
+    if (hasHttpPortal && v.id) {
+      targetLink = `${portalBase}/player.html?id=${encodeURIComponent(v.id)}`;
+      btnLabel = '▶ Watch Lecture Now';
+    }
+    message += `📚 <b>NEW RECORDED LECTURE ADDED!</b> ▶\n`;
+    message += `━━━━━━━━━━━━━━━━━━━━━━━━━━\n`;
+    message += `📖 <b>Subject:</b> ${escapeTelegramHtml(subjectName)}\n`;
+    message += `📂 <b>Chapter:</b> ${escapeTelegramHtml(chapterName)}\n`;
+    message += `🎬 <b>Lecture:</b> <b>${escapeTelegramHtml(lecTitle)}</b>\n`;
+    message += `📅 <b>Date:</b> ${dateStr}\n`;
+    message += `⏰ <b>Time:</b> ${timeStr} (IST)\n`;
+    message += `━━━━━━━━━━━━━━━━━━━━━━━━━━\n`;
+  } else {
+    const maxListed = 12;
+    const shown = videos.slice(0, maxListed);
+    const remaining = videos.length - shown.length;
+
+    message += `📚 <b>${videos.length} NEW LECTURES ADDED ON PORTAL!</b> ▶\n`;
+    message += `━━━━━━━━━━━━━━━━━━━━━━━━━━\n`;
+    message += `📖 <b>Subject:</b> ${escapeTelegramHtml(subjectName)}\n`;
+    message += `📂 <b>Chapter:</b> ${escapeTelegramHtml(chapterName)}\n`;
+    message += `🆕 <b>New Lectures:</b>\n`;
+    shown.forEach((v, idx) => {
+      message += `${idx + 1}. <b>${escapeTelegramHtml((v.title || `Lecture ${idx + 1}`).trim())}</b>\n`;
+    });
+    if (remaining > 0) {
+      message += `<i>...and ${remaining} more lecture${remaining > 1 ? 's' : ''}</i>\n`;
+    }
+    message += `📅 <b>Date:</b> ${dateStr}\n`;
+    message += `⏰ <b>Time:</b> ${timeStr} (IST)\n`;
+    message += `━━━━━━━━━━━━━━━━━━━━━━━━━━\n`;
+  }
+
+  if (hasHttpPortal && targetLink) {
+    message += `👉 <b>Watch on Portal:</b> <a href="${escapeTelegramHtml(targetLink)}">Click Here to Watch</a>\n\n`;
+  }
+  message += `<i>💡 Auto-synced from YouTube Playlist. Happy Studying!</i>`;
+
+  if (message.length > 3950) {
+    message = message.slice(0, 3900) + '\n...';
+  }
+
+  const buttons = [];
+  if (hasHttpPortal && targetLink) {
+    buttons.push({ text: btnLabel, url: targetLink });
+  }
+  const reply_markup = buttons.length > 0 ? { inline_keyboard: [buttons] } : undefined;
+
+  return await sendTelegramMessage(message, {
+    config: cfg,
+    message_thread_id: syncData.topicId || cfg.topicId,
+    reply_markup
   });
 }
 
@@ -6235,8 +6364,48 @@ async function syncChapterWithPlaylist(chapterId, options = {}) {
   // Invalidate and reload
   invalidatePlaylistsCache();
   try { await fetchWorkerPlaylists(true); } catch (e) { }
-  await getAllLectures(true);
+  const refreshedAllLecs = await getAllLectures(true);
   broadcastLiveSync();
+
+  // Match newly added videos with their saved lecture IDs for direct player links
+  let addedVideos = [];
+  let telegramResult = null;
+  if (addedCount > 0 && toAdd.length > 0) {
+    const chapLecs = (refreshedAllLecs || []).filter(l => String(l.chapter_id) === chapIdStr);
+    addedVideos = toAdd.map(item => {
+      const yId = extractYouTubeVideoId(item.url);
+      const matched = chapLecs.find(l => (yId && extractYouTubeVideoId(l.url) === yId) || (l.url && l.url.trim() === item.url.trim()));
+      return {
+        id: matched ? matched.id : '',
+        title: item.title,
+        url: item.url
+      };
+    });
+
+    if (options.notifyTelegram !== false) {
+      try {
+        let chapterName = info.playlistTitle || fetchedData.title || 'Chapter';
+        let subjectName = 'Course';
+        const [allChaps, allSubs] = await Promise.all([getAllChapters(), getSubjects()]);
+        const chObj = (allChaps || []).find(c => String(c.id) === chapIdStr);
+        if (chObj) {
+          chapterName = chObj.name || chapterName;
+          const subObj = (allSubs || []).find(s => String(s.id) === String(chObj.subject_id));
+          if (subObj && subObj.name) subjectName = subObj.name;
+        }
+        telegramResult = await sendTelegramSyncNotification({
+          chapterId: chapIdStr,
+          chapterName,
+          subjectName,
+          playlistTitle: fetchedData.title || info.playlistTitle || '',
+          videos: addedVideos,
+          totalPlaylistVideos: ytVideos.length
+        });
+      } catch (tgErr) {
+        console.warn('Auto-sync Telegram alert notice:', tgErr);
+      }
+    }
+  }
 
   return {
     success: true,
@@ -6246,11 +6415,13 @@ async function syncChapterWithPlaylist(chapterId, options = {}) {
     added: addedCount,
     removed: removedCount,
     updated: updatedCount,
-    hasChanges: (addedCount > 0 || removedCount > 0 || updatedCount > 0)
+    hasChanges: (addedCount > 0 || removedCount > 0 || updatedCount > 0),
+    addedVideos,
+    telegramResult
   };
 }
 
-async function syncAllChapterPlaylists() {
+async function syncAllChapterPlaylists(options = {}) {
   const map = getAllChapterPlaylists();
   const chapterIds = Object.keys(map);
   if (!chapterIds.length) {
@@ -6260,7 +6431,7 @@ async function syncAllChapterPlaylists() {
   const results = [];
   for (const chapId of chapterIds) {
     try {
-      const res = await syncChapterWithPlaylist(chapId);
+      const res = await syncChapterWithPlaylist(chapId, options);
       results.push(res);
     } catch (e) {
       results.push({ success: false, chapterId: chapId, error: e.message });
@@ -6270,6 +6441,7 @@ async function syncAllChapterPlaylists() {
   const totalAdded = results.reduce((acc, r) => acc + (r.added || 0), 0);
   const totalRemoved = results.reduce((acc, r) => acc + (r.removed || 0), 0);
   const totalUpdated = results.reduce((acc, r) => acc + (r.updated || 0), 0);
+  const telegramSentCount = results.filter(r => r.telegramResult && r.telegramResult.success).length;
 
   return {
     success: true,
@@ -6277,6 +6449,7 @@ async function syncAllChapterPlaylists() {
     totalAdded,
     totalRemoved,
     totalUpdated,
+    telegramSentCount,
     results
   };
 }
@@ -7229,7 +7402,7 @@ window.DB = {
   // Live Classes
   getLiveClasses, getActiveLiveClasses, getLiveClassById, getActiveLiveNowIds, setActiveLiveNow, addLiveClass, updateLiveClass, setLiveClassStatus, deleteLiveClass, getLiveClassExpiryInfo, LIVE_MAX_AGE_MS, compareLiveClasses, getLiveClassSortTime, getLiveClassRawId, isSameLiveId, MAX_VISIBLE_LIVE_CLASSES, enforceTopLiveVisibility,
   // Telegram Bot Notifications
-  getTelegramConfig, saveTelegramConfig, loadTelegramConfigFromServer, sendTelegramMessage, sendTelegramLiveNotification, testTelegramNotification,
+  getTelegramConfig, saveTelegramConfig, loadTelegramConfigFromServer, sendTelegramMessage, sendTelegramLiveNotification, sendTelegramSyncNotification, testTelegramNotification,
   // User Auth, Tokens, Sessions, Passwords & Approvals
   registerUser, generateAccessKey, loginUser, getCurrentUser, logoutUser, adminLogin, adminVerifySession,
   validateUserSession, handleSessionConflict, startSessionWatcher, generateSessionId, getPersistentDeviceId, hashPassword,

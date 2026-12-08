@@ -2595,8 +2595,8 @@
               <span id="tgStatusBadge" class="status-pill" style="font-size: 0.72rem; padding: 2px 8px; background: rgba(239, 68, 68, 0.15); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.3);">Not Configured</span>
             </div>
 
-            <p style="font-size: 0.8rem; color: var(--text-3); line-height: 1.45; margin-bottom: 14px;">
-              Live class add karte hi aapke Telegram group me lecture ka name, date, time aur direct link automatically share ho jayega.
+              <p style="font-size: 0.8rem; color: var(--text-3); line-height: 1.45; margin-bottom: 14px;">
+              Live class add karne ya YouTube Auto-Sync me naye videos update hone par aapke Telegram group me automatically notification share ho jayega.
             </p>
 
             <form id="telegramSettingsForm" onsubmit="event.preventDefault(); handleSaveTelegramSettings();">
@@ -2630,10 +2630,14 @@
                 <div style="font-size: 0.72rem; color: var(--text-4); margin-top: 4px;">Students ke liye Telegram message me direct join button ka link.</div>
               </div>
 
-              <div style="margin: 10px 0 16px;">
+              <div style="margin: 10px 0 16px; display: flex; flex-direction: column; gap: 8px;">
                 <label style="display:inline-flex; align-items:center; gap:8px; cursor:pointer; font-size:0.82rem; font-weight:600; color:var(--text-1);">
                   <input type="checkbox" id="tgAutoEnabledCheckbox" checked style="width:16px; height:16px; accent-color:#0284c7; cursor:pointer;">
-                  <span>Enable automatic Telegram notifications</span>
+                  <span>Enable automatic Telegram notifications (Live Classes)</span>
+                </label>
+                <label style="display:inline-flex; align-items:center; gap:8px; cursor:pointer; font-size:0.82rem; font-weight:600; color:var(--text-1);">
+                  <input type="checkbox" id="tgAutoSyncCheckbox" checked style="width:16px; height:16px; accent-color:#0284c7; cursor:pointer;">
+                  <span>Send Telegram alert when YouTube Auto-Sync adds new videos</span>
                 </label>
               </div>
 
@@ -3202,7 +3206,7 @@
   </div>
 
   <div class="toast-container"></div>
-  <script src="store.js?v=2.9"></script>
+  <script src="store.js?v=3.0"></script>
 
   <script>
     // ===== STATE =====
@@ -4048,7 +4052,8 @@
           updateKPIStats();
 
           if (res.hasChanges || res.added > 0 || res.removed > 0 || res.updated > 0) {
-            DB.showToast(`✅ Synced! ${res.totalPlaylistVideos} videos total (+${res.added} added, -${res.removed} removed, ${res.updated} updated)`, 'success');
+            const tgNote = (res.telegramResult && res.telegramResult.success) ? ' 📢 Telegram notified!' : '';
+            DB.showToast(`✅ Synced! ${res.totalPlaylistVideos} videos total (+${res.added} added, -${res.removed} removed, ${res.updated} updated)${tgNote}`, 'success');
           } else {
             DB.showToast(`✅ All ${res.totalPlaylistVideos} videos are already up to date!`, 'success');
           }
@@ -4084,7 +4089,8 @@
           renderChaptersTagList();
           updateKPIStats();
           if (res.totalAdded > 0 || res.totalRemoved > 0 || res.totalUpdated > 0) {
-            DB.showToast(`✅ All playlists synced! +${res.totalAdded} added, -${res.totalRemoved} removed, ${res.totalUpdated} updated.`, 'success');
+            const tgNote = res.telegramSentCount > 0 ? ' 📢 Telegram notified!' : '';
+            DB.showToast(`✅ All playlists synced! +${res.totalAdded} added, -${res.totalRemoved} removed, ${res.totalUpdated} updated.${tgNote}`, 'success');
           } else {
             DB.showToast(`✅ All ${res.syncedCount} linked playlists are already up to date!`, 'success');
           }
@@ -4141,6 +4147,7 @@
         let anyChanges = false;
         let totalAdded = 0;
         let totalRemoved = 0;
+        let telegramSentCount = 0;
 
         for (const chapId of ids) {
           try {
@@ -4149,6 +4156,7 @@
               anyChanges = true;
               totalAdded += (res.added || 0);
               totalRemoved += (res.removed || 0);
+              if (res.telegramResult && res.telegramResult.success) telegramSentCount++;
             }
           } catch (err) {
             console.warn('Background sync error for chapter', chapId, err);
@@ -4161,7 +4169,8 @@
           filterLecturesTable();
           renderChaptersTagList();
           updateKPIStats();
-          DB.showToast(`🔄 Auto-sync detected playlist changes: +${totalAdded} added, -${totalRemoved} removed!`, 'success');
+          const tgNote = telegramSentCount > 0 ? ' 📢 Telegram alert sent!' : '';
+          DB.showToast(`🔄 Auto-sync detected playlist changes: +${totalAdded} added, -${totalRemoved} removed!${tgNote}`, 'success');
         }
       } catch (e) {
         console.warn('Background playlist check notice:', e);
@@ -5323,12 +5332,14 @@
       const topicInput = document.getElementById('tgTopicIdInput');
       const portalInput = document.getElementById('tgPortalUrlInput');
       const autoChk = document.getElementById('tgAutoEnabledCheckbox');
+      const autoSyncChk = document.getElementById('tgAutoSyncCheckbox');
 
       if (tokenInput && !tokenInput.value) tokenInput.value = cfg.botToken || '';
       if (chatInput && !chatInput.value) chatInput.value = cfg.chatId || '';
       if (topicInput && !topicInput.value) topicInput.value = cfg.topicId || '';
       if (portalInput && !portalInput.value) portalInput.value = cfg.portalUrl || window.location.origin;
       if (autoChk) autoChk.checked = cfg.enabled !== false && cfg.autoAlertLive !== false;
+      if (autoSyncChk) autoSyncChk.checked = cfg.enabled !== false && cfg.autoAlertSync !== false;
 
       updateTelegramStatusBadge(cfg);
 
@@ -5340,6 +5351,8 @@
             if (chatInput && !chatInput.value) chatInput.value = remoteCfg.chatId || '';
             if (topicInput && !topicInput.value) topicInput.value = remoteCfg.topicId || '';
             if (portalInput && !portalInput.value) portalInput.value = remoteCfg.portalUrl || '';
+            if (autoChk) autoChk.checked = remoteCfg.enabled !== false && remoteCfg.autoAlertLive !== false;
+            if (autoSyncChk) autoSyncChk.checked = remoteCfg.enabled !== false && remoteCfg.autoAlertSync !== false;
             updateTelegramStatusBadge(remoteCfg);
           }
         }).catch(() => {});
@@ -5350,7 +5363,7 @@
       const badge = document.getElementById('tgStatusBadge');
       if (!badge) return;
       const hasConfig = cfg && cfg.botToken && cfg.chatId;
-      const isEnabled = cfg && cfg.enabled !== false && cfg.autoAlertLive !== false;
+      const isEnabled = cfg && cfg.enabled !== false && (cfg.autoAlertLive !== false || cfg.autoAlertSync !== false);
 
       if (hasConfig && isEnabled) {
         badge.textContent = cfg.topicId ? 'Active 🟢 (Topic #' + cfg.topicId + ')' : 'Active 🟢';
@@ -5376,14 +5389,16 @@
       const topicId = (document.getElementById('tgTopicIdInput') ? document.getElementById('tgTopicIdInput').value : '').trim();
       const portalUrl = (document.getElementById('tgPortalUrlInput').value || '').trim();
       const isAuto = document.getElementById('tgAutoEnabledCheckbox') ? document.getElementById('tgAutoEnabledCheckbox').checked : true;
+      const isAutoSync = document.getElementById('tgAutoSyncCheckbox') ? document.getElementById('tgAutoSyncCheckbox').checked : true;
 
       const saved = DB.saveTelegramConfig({
         botToken,
         chatId,
         topicId,
         portalUrl,
-        enabled: isAuto,
-        autoAlertLive: isAuto
+        enabled: isAuto || isAutoSync,
+        autoAlertLive: isAuto,
+        autoAlertSync: isAutoSync
       });
 
       updateTelegramStatusBadge(saved);
@@ -5420,6 +5435,8 @@
 
         if (testRes && testRes.success) {
           DB.showToast('🎉 Test message sent successfully to your Telegram ' + (topicId ? 'Topic #' + topicId + '!' : 'group!'), 'success');
+          const isAutoNow = document.getElementById('tgAutoEnabledCheckbox') ? document.getElementById('tgAutoEnabledCheckbox').checked : true;
+          const isAutoSyncNow = document.getElementById('tgAutoSyncCheckbox') ? document.getElementById('tgAutoSyncCheckbox').checked : true;
           // Auto-save the working configuration
           DB.saveTelegramConfig({
             botToken,
@@ -5427,9 +5444,10 @@
             topicId,
             portalUrl,
             enabled: true,
-            autoAlertLive: true
+            autoAlertLive: isAutoNow,
+            autoAlertSync: isAutoSyncNow
           });
-          updateTelegramStatusBadge({ botToken, chatId, topicId, enabled: true, autoAlertLive: true });
+          updateTelegramStatusBadge({ botToken, chatId, topicId, enabled: true, autoAlertLive: isAutoNow, autoAlertSync: isAutoSyncNow });
         } else {
           const errMsg = testRes && (testRes.error || testRes.description) ? (testRes.description || testRes.error) : 'Failed to send test message';
           DB.showToast('❌ Telegram Error: ' + errMsg, 'error');
