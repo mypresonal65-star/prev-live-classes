@@ -1870,6 +1870,11 @@ async function addLecturesBatch(selectedLectures) {
   // 1. Cloudflare Worker Database Sync (Batch with sequential fallback)
   const items = toCreate.map(l => ({ name: l.title, link: l.url }));
   let workerSynced = false;
+  let chapterMissingOnWorker = false;
+  const isMissingPlaylistErr = (err) => {
+    const m = String(err && err.message ? err.message : err || '').toLowerCase();
+    return m.includes('playlist not found') || m.includes('http 404');
+  };
   try {
     const batchRes = await workerApiCall('/playlists/chapters/batch', {
       method: 'POST',
@@ -1884,23 +1889,42 @@ async function addLecturesBatch(selectedLectures) {
             method: 'POST',
             body: JSON.stringify({ playlistId: chapterId, chapterName: item.name, chapterLink: item.link })
           });
-        } catch (e) { }
+        } catch (e) {
+          if (isMissingPlaylistErr(e)) {
+            chapterMissingOnWorker = true;
+            break;
+          }
+        }
       }
-      workerSynced = true;
+      if (!chapterMissingOnWorker) workerSynced = true;
     }
   } catch (err) {
-    console.warn('Worker batch insert notice, attempting sequential:', err.message);
-    try {
-      for (const item of items) {
-        await workerApiCall('/playlists/chapter', {
-          method: 'POST',
-          body: JSON.stringify({ playlistId: chapterId, chapterName: item.name, chapterLink: item.link })
-        });
+    if (isMissingPlaylistErr(err)) {
+      chapterMissingOnWorker = true;
+    } else {
+      console.warn('Worker batch insert notice, attempting sequential:', err.message);
+      try {
+        for (const item of items) {
+          await workerApiCall('/playlists/chapter', {
+            method: 'POST',
+            body: JSON.stringify({ playlistId: chapterId, chapterName: item.name, chapterLink: item.link })
+          });
+        }
+        workerSynced = true;
+      } catch (seqErr) {
+        if (isMissingPlaylistErr(seqErr)) {
+          chapterMissingOnWorker = true;
+        } else {
+          console.warn('Sequential insert fallback also encountered issue:', seqErr.message);
+        }
       }
-      workerSynced = true;
-    } catch (seqErr) {
-      console.warn('Sequential insert fallback also encountered issue:', seqErr.message);
     }
+  }
+
+  if (chapterMissingOnWorker) {
+    console.warn('Aborting addLecturesBatch: chapter does not exist on Cloudflare Worker ->', chapterId);
+    try { setChapterPlaylist(chapterId, null); } catch (e) { }
+    return { success: false, chapterNotFound: true, error: 'Chapter/Playlist not found on Cloudflare database', count: 0, lectures: [] };
   }
 
   // 2. Local storage instant update without duplicates
@@ -6198,10 +6222,51 @@ if (typeof window !== 'undefined') {
 
 // ===== CHAPTER YOUTUBE PLAYLIST AUTOSYNC SYSTEM =====
 const CHAPTER_PLAYLISTS_KEY = 'sp_chapter_playlists';
+const UNLINKED_CHAPTER_PLAYLISTS_KEY = 'sp_unlinked_chapter_playlists';
+
+function getExcludedChapterPlaylistIds() {
+  const deleted = getLocalJson(DELETED_CHAPTERS_KEY, []).map(id => String(id).trim()).filter(Boolean);
+  const unlinked = getLocalJson(UNLINKED_CHAPTER_PLAYLISTS_KEY, []).map(id => String(id).trim()).filter(Boolean);
+  return new Set([...deleted, ...unlinked]);
+}
+
+function cleanChapterPlaylistMap(rawMap, validChapterIdsSet = null) {
+  const excludedSet = getExcludedChapterPlaylistIds();
+  const cleanedMap = {};
+  const removedIds = [];
+  if (!rawMap || typeof rawMap !== 'object' || Array.isArray(rawMap)) {
+    return { cleanedMap, removedIds };
+  }
+
+  for (const [rawKey, val] of Object.entries(rawMap)) {
+    const key = String(rawKey).trim();
+    if (!key || !val || typeof val !== 'object') {
+      if (key) removedIds.push(key);
+      continue;
+    }
+    if (excludedSet.has(key)) {
+      removedIds.push(key);
+      continue;
+    }
+    if (validChapterIdsSet && validChapterIdsSet.size > 0 && !validChapterIdsSet.has(key)) {
+      removedIds.push(key);
+      continue;
+    }
+    cleanedMap[key] = val;
+  }
+  return { cleanedMap, removedIds };
+}
 
 function getAllChapterPlaylists() {
   try {
-    return JSON.parse(localStorage.getItem(CHAPTER_PLAYLISTS_KEY) || '{}');
+    const raw = JSON.parse(localStorage.getItem(CHAPTER_PLAYLISTS_KEY) || '{}');
+    const { cleanedMap, removedIds } = cleanChapterPlaylistMap(raw);
+    if (removedIds.length > 0) {
+      try {
+        localStorage.setItem(CHAPTER_PLAYLISTS_KEY, JSON.stringify(cleanedMap));
+      } catch (e) { }
+    }
+    return cleanedMap;
   } catch (e) {
     return {};
   }
@@ -6221,7 +6286,7 @@ async function syncCloudChapterPlaylists() {
         const res = await fetch('/api-local/chapter-playlists');
         if (res.ok) {
           const json = await res.json();
-          if (json && typeof json === 'object' && Object.keys(json).length > 0) {
+          if (json && typeof json === 'object' && !Array.isArray(json)) {
             cloudMap = json;
           }
         }
@@ -6229,18 +6294,30 @@ async function syncCloudChapterPlaylists() {
     }
 
     const localMap = getAllChapterPlaylists();
+    const { cleanedMap: merged, removedIds } = cleanChapterPlaylistMap({
+      ...(cloudMap && typeof cloudMap === 'object' ? cloudMap : {}),
+      ...localMap
+    });
 
-    if (cloudMap && typeof cloudMap === 'object' && Object.keys(cloudMap).length > 0) {
-      const merged = { ...cloudMap, ...localMap };
+    try {
       localStorage.setItem(CHAPTER_PLAYLISTS_KEY, JSON.stringify(merged));
-      if (Object.keys(localMap).length > Object.keys(cloudMap).length) {
+    } catch (e) { }
+
+    if (cloudMap && typeof cloudMap === 'object') {
+      const cloudKeys = Object.keys(cloudMap);
+      const mergedKeys = Object.keys(merged);
+      const cloudNeedsUpdate =
+        removedIds.length > 0 ||
+        cloudKeys.length !== mergedKeys.length ||
+        mergedKeys.some(k => !cloudMap[k] || cloudMap[k].playlistId !== merged[k].playlistId);
+      if (cloudNeedsUpdate) {
         saveChapterPlaylistsToCloud(merged);
       }
-      return merged;
-    } else if (Object.keys(localMap).length > 0) {
-      saveChapterPlaylistsToCloud(localMap);
-      return localMap;
+    } else if (Object.keys(merged).length > 0) {
+      saveChapterPlaylistsToCloud(merged);
     }
+
+    return merged;
   } catch (err) {
     console.warn('syncCloudChapterPlaylists error:', err);
   }
@@ -6248,18 +6325,22 @@ async function syncCloudChapterPlaylists() {
 }
 
 async function saveChapterPlaylistsToCloud(map) {
-  if (!map || typeof map !== 'object') return;
+  if (!map || typeof map !== 'object') return false;
   const jsonStr = JSON.stringify(map);
 
   if (typeof window !== 'undefined' && window.location && window.location.protocol.startsWith('http')) {
     try {
-      fetch('/api-local/chapter-playlists', {
+      const res = await fetch('/api-local/chapter-playlists', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: jsonStr
-      }).catch(() => { });
-    } catch (e) { }
+      });
+      return res.ok;
+    } catch (e) {
+      return false;
+    }
   }
+  return false;
 }
 
 function getChapterPlaylist(chapterId) {
@@ -6279,10 +6360,20 @@ function setChapterPlaylist(chapterId, playlistData) {
   if (!chapterId) return;
   const strId = String(chapterId).trim();
   const map = getAllChapterPlaylists();
+  const unlinked = getLocalJson(UNLINKED_CHAPTER_PLAYLISTS_KEY, []).map(id => String(id).trim()).filter(Boolean);
+
   if (!playlistData) {
     delete map[strId];
     delete map[chapterId];
+    if (!unlinked.includes(strId)) {
+      unlinked.push(strId);
+      saveLocalJson(UNLINKED_CHAPTER_PLAYLISTS_KEY, unlinked);
+    }
   } else {
+    const filteredUnlinked = unlinked.filter(id => id !== strId);
+    if (filteredUnlinked.length !== unlinked.length) {
+      saveLocalJson(UNLINKED_CHAPTER_PLAYLISTS_KEY, filteredUnlinked);
+    }
     const playlistUrl = typeof playlistData === 'string' ? playlistData : (playlistData.playlistUrl || playlistData.url || '');
     const playlistId = typeof playlistData === 'object' && playlistData.playlistId ? playlistData.playlistId : extractYouTubePlaylistId(playlistUrl);
     map[strId] = {
@@ -6299,12 +6390,63 @@ function setChapterPlaylist(chapterId, playlistData) {
   saveChapterPlaylistsToCloud(map);
 }
 
+async function pruneOrphanChapterPlaylists(activeChapters = null) {
+  let chaps = Array.isArray(activeChapters) ? activeChapters : null;
+  if (!chaps) {
+    try {
+      chaps = await getAllChapters();
+    } catch (e) {
+      chaps = [];
+    }
+  }
+  // Guard: never prune when active chapter list failed to load or only contains local temporary chapters
+  const hasAuthoritativeChaps = Array.isArray(chaps) && chaps.some(c => c && c.source !== 'custom');
+  if (!hasAuthoritativeChaps) {
+    return { cleanedMap: getAllChapterPlaylists(), removedIds: [] };
+  }
+
+  const validChapIdsSet = new Set(chaps.map(c => String(c.id).trim()).filter(Boolean));
+  const currentMap = getAllChapterPlaylists();
+  const { cleanedMap, removedIds } = cleanChapterPlaylistMap(currentMap, validChapIdsSet);
+
+  if (removedIds.length > 0) {
+    const unlinked = getLocalJson(UNLINKED_CHAPTER_PLAYLISTS_KEY, []).map(id => String(id).trim()).filter(Boolean);
+    removedIds.forEach(id => {
+      if (id && !unlinked.includes(id)) unlinked.push(id);
+    });
+    saveLocalJson(UNLINKED_CHAPTER_PLAYLISTS_KEY, unlinked);
+    try {
+      localStorage.setItem(CHAPTER_PLAYLISTS_KEY, JSON.stringify(cleanedMap));
+    } catch (e) { }
+    await saveChapterPlaylistsToCloud(cleanedMap);
+    console.log('[Study Portal] Pruned orphan linked playlists for deleted chapters:', removedIds);
+  }
+
+  return { cleanedMap, removedIds };
+}
+
 async function syncChapterWithPlaylist(chapterId, options = {}) {
   const chapIdStr = String(chapterId).trim();
+  const excludedSet = getExcludedChapterPlaylistIds();
+  if (excludedSet.has(chapIdStr)) {
+    setChapterPlaylist(chapIdStr, null);
+    return { success: false, skippedOrphan: true, error: 'Chapter or playlist link was previously deleted.' };
+  }
+
   const info = getChapterPlaylist(chapIdStr) || getChapterPlaylist(chapterId);
   if (!info || !info.playlistId) {
     return { success: false, error: 'No linked YouTube playlist found for this chapter.' };
   }
+
+  // Guard: verify the target chapter still exists in authoritative portal chapters before syncing from YouTube
+  try {
+    const activeChaps = await getAllChapters();
+    const hasAuthoritativeChaps = Array.isArray(activeChaps) && activeChaps.some(c => c && c.source !== 'custom');
+    if (hasAuthoritativeChaps && !activeChaps.some(c => String(c.id).trim() === chapIdStr)) {
+      setChapterPlaylist(chapIdStr, null);
+      return { success: false, skippedOrphan: true, error: 'Chapter no longer exists in portal; removed stale playlist link.' };
+    }
+  } catch (e) { }
 
   const apiKey = (options.apiKey || localStorage.getItem('yt_api_key') || DEFAULT_YT_API_KEY).trim();
   const oauthToken = (options.oauthToken || localStorage.getItem('yt_oauth_token') || '').trim();
@@ -6513,6 +6655,7 @@ async function syncChapterWithPlaylist(chapterId, options = {}) {
 }
 
 async function syncAllChapterPlaylists(options = {}) {
+  try { await pruneOrphanChapterPlaylists(); } catch (e) { }
   const map = getAllChapterPlaylists();
   const chapterIds = Object.keys(map);
   if (!chapterIds.length) {
@@ -7465,7 +7608,7 @@ window.DB = {
   // Google OAuth Token Storage (For Private YouTube Videos)
   getGoogleAuthUrl, startGoogleOAuthLogin, checkGoogleSession, storeGoogleTokenInBackend, revokeGoogleSession,
   // YouTube Playlist AutoSync & Cleanup
-  getAllChapterPlaylists, getChapterPlaylist, setChapterPlaylist, syncCloudChapterPlaylists, syncChapterWithPlaylist, syncAllChapterPlaylists,
+  getAllChapterPlaylists, getChapterPlaylist, setChapterPlaylist, syncCloudChapterPlaylists, pruneOrphanChapterPlaylists, syncChapterWithPlaylist, syncAllChapterPlaylists,
   applyRealTitlesToChapter,
   cleanupAllLectureDuplicates, cleanupOrphanedLectures, broadcastLiveSync, invalidatePlaylistsCache,
   // Cache Fast Load Getters

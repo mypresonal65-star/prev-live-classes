@@ -3206,7 +3206,7 @@
   </div>
 
   <div class="toast-container"></div>
-  <script src="store.js?v=3.1"></script>
+  <script src="store.js?v=3.2"></script>
 
   <script>
     // ===== STATE =====
@@ -3571,6 +3571,10 @@
           allLectures = allLectures.filter(l => validChapSet.has(String(l.chapter_id)));
           if (orphans.length > 0 && window.DB && DB.cleanupOrphanedLectures) {
             DB.cleanupOrphanedLectures(orphans.map(l => l.id)).catch(console.error);
+          }
+          // Auto-prune any stale linked playlists belonging to deleted chapters before UI render & auto-sync
+          if (window.DB && DB.pruneOrphanChapterPlaylists) {
+            try { await DB.pruneOrphanChapterPlaylists(allChapters); } catch (e) {}
           }
         }
 
@@ -4137,8 +4141,17 @@
     async function autoCheckLinkedPlaylistsBackground() {
       if (_isAutoCheckingPlaylists) return;
       if (!window.DB || !DB.getAllChapterPlaylists || !DB.syncChapterWithPlaylist) return;
+
+      if (DB.pruneOrphanChapterPlaylists && Array.isArray(allChapters) && allChapters.length > 0) {
+        try { await DB.pruneOrphanChapterPlaylists(allChapters); } catch (e) {}
+      }
+
+      const validChapIds = (Array.isArray(allChapters) && allChapters.length > 0)
+        ? new Set(allChapters.map(c => String(c.id).trim()))
+        : null;
+
       const map = DB.getAllChapterPlaylists();
-      const ids = Object.keys(map);
+      const ids = Object.keys(map).filter(chapId => !validChapIds || validChapIds.has(String(chapId).trim()));
       if (!ids.length) return;
 
       _isAutoCheckingPlaylists = true;

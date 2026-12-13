@@ -20,13 +20,6 @@
     "playlistTitle": "Sequence and Series",
     "lastSyncedAt": "2026-10-22T09:07:57.896Z"
   },
-  "pl_mvd14g5oxvie": {
-    "chapterId": "pl_mvd14g5oxvie",
-    "playlistUrl": "https://www.youtube.com/playlist?list=PLWRbWT5h6GSU",
-    "playlistId": "PLWRbWT5h6GSU",
-    "playlistTitle": "Binomial Theorem",
-    "lastSyncedAt": "2026-10-22T09:08:10.691Z"
-  },
   "pl_mvd18m15b80j": {
     "chapterId": "pl_mvd18m15b80j",
     "playlistUrl": "https://www.youtube.com/playlist?list=PLU7pnyFrnMj0",
@@ -89,19 +82,5 @@
     "playlistId": "PLSivfYOMza0U",
     "playlistTitle": "Matrix 2027",
     "lastSyncedAt": "2026-10-22T09:10:16.375Z"
-  },
-  "pl_mvfm2gzg9ydw": {
-    "chapterId": "pl_mvfm2gzg9ydw",
-    "playlistUrl": "https://www.youtube.com/playlist?list=PLJdtqNsnr5Bg",
-    "playlistId": "PLJdtqNsnr5Bg",
-    "playlistTitle": "Permutation and Combination",
-    "lastSyncedAt": "2026-10-22T09:10:36.915Z"
-  },
-  "pl_mvd1egp3d0nf": {
-    "chapterId": "pl_mvd1egp3d0nf",
-    "playlistUrl": "https://www.youtube.com/playlist?list=PLJdtqNsnr5Bg",
-    "playlistId": "PLJdtqNsnr5Bg",
-    "playlistTitle": "Permutation and Combination",
-    "lastSyncedAt": "2026-10-22T09:10:50.661Z"
   }
 }
