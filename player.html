@@ -356,7 +356,7 @@
   </div>
 
   <div class="toast-container"></div>
-  <script src="store.js?v=2.9"></script>
+  <script src="store.js?v=3.1"></script>
   <script>
     // ===== AUTH GUARD & FORENSIC ANTI-PIRACY SHIELD =====
     (function authGuard() {
@@ -1209,13 +1209,7 @@
     window.addEventListener('beforeunload',()=>{if(cur&&vid.currentTime>0){const p=JSON.parse(localStorage.getItem('vpos')||'{}');p[cur.id]=vid.currentTime;localStorage.setItem('vpos',JSON.stringify(p))}});
     vid.addEventListener('loadedmetadata',()=>{if(cur){const p=JSON.parse(localStorage.getItem('vpos')||'{}');if(p[cur.id]){vid.currentTime=p[cur.id];DB.showToast('Resumed from previous position','info')}}});
 
-    // Student Heartbeat for Admin Presence Monitor
-    const curUser = DB.getCurrentUser();
-    if (curUser && DB.recordStudentHeartbeat) DB.recordStudentHeartbeat(curUser);
-    setInterval(() => {
-      const u = DB.getCurrentUser();
-      if (u && DB.recordStudentHeartbeat) DB.recordStudentHeartbeat(u);
-    }, 15000);
+    // Online heartbeat is managed globally by store.js (initGlobalPresenceHeartbeat)
 
     // Escape helper
     function escapeHtml(s) {
@@ -1226,6 +1220,7 @@
     // ===== SIDE-BY-SIDE SMOOTH LIVE CHAT ENGINE (100% BLINK-FREE & BULLETPROOF) =====
     let sideChatInterval = null;
     let _lastLiveChatSig = '';
+    let _lastLivePresenceUpdateTs = 0;
 
     function switchSideMode(mode) {
       const playlistSec = document.getElementById('sidePlaylistSection');
@@ -1236,7 +1231,9 @@
         if (chatSec) chatSec.style.display = 'flex';
         loadLiveSideChat(true);
         if (!sideChatInterval) {
-          sideChatInterval = setInterval(() => loadLiveSideChat(false), 2500);
+          sideChatInterval = setInterval(() => {
+            if (!document.hidden) loadLiveSideChat(false);
+          }, 4500);
         }
       } else {
         if (playlistSec) playlistSec.style.display = 'block';
@@ -1248,7 +1245,10 @@
       }
     }
 
-    async function updateLiveOnlinePresence() {
+    async function updateLiveOnlinePresence(force = false) {
+      const now = Date.now();
+      if (!force && (now - _lastLivePresenceUpdateTs < 20000)) return;
+      _lastLivePresenceUpdateTs = now;
       try {
         const onlineCountEl = document.getElementById('liveOnlineCount');
         if (!onlineCountEl) return;
@@ -1265,7 +1265,7 @@
     async function loadLiveSideChat(shouldScroll = false) {
       if (!window.DB || !DB.getChatMessages) return;
       try {
-        updateLiveOnlinePresence();
+        updateLiveOnlinePresence(shouldScroll);
         const msgs = await DB.getChatMessages('live');
         const stream = document.getElementById('liveChatStream');
         if (!stream) return;

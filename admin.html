@@ -3206,7 +3206,7 @@
   </div>
 
   <div class="toast-container"></div>
-  <script src="store.js?v=3.0"></script>
+  <script src="store.js?v=3.1"></script>
 
   <script>
     // ===== STATE =====
@@ -3488,13 +3488,8 @@
       }
       if (!window._presencePollingTimer) {
         window._presencePollingTimer = setInterval(() => {
-          if (typeof updateOnlinePresence === 'function') updateOnlinePresence();
+          if (!document.hidden && typeof updateOnlinePresence === 'function') updateOnlinePresence();
         }, 15000);
-      }
-      if (window.DB && typeof DB.initSupabaseAdminPresence === 'function') {
-        DB.initSupabaseAdminPresence(() => {
-          if (typeof updateOnlinePresence === 'function') updateOnlinePresence();
-        });
       }
     }
 
@@ -3595,9 +3590,13 @@
         // Auto-check linked YouTube playlists in background
         autoCheckLinkedPlaylistsBackground();
 
-        // Auto-sync Cloudflare data to Supabase in background
+        // Auto-sync Cloudflare data to Supabase in background (throttled to once every 10 minutes per session)
         if (window.DB && DB.syncAllWorkerDataToSupabase) {
-          DB.syncAllWorkerDataToSupabase(true).catch(console.warn);
+          const lastFullSync = parseInt(sessionStorage.getItem('cp_last_worker_sb_sync') || '0', 10);
+          if (Date.now() - lastFullSync > 10 * 60 * 1000) {
+            sessionStorage.setItem('cp_last_worker_sb_sync', String(Date.now()));
+            DB.syncAllWorkerDataToSupabase(true).catch(console.warn);
+          }
         }
       } catch (e) {
         console.error('Failed loading admin data:', e);
@@ -5544,31 +5543,16 @@
         renderUsersTableRows();
 
         if (!presencePollingInterval) {
-          presencePollingInterval = setInterval(updateOnlinePresence, 15000);
-        }
-
-        // 🔄 Automatic background refresh (silent) every 15 seconds
-        if (!window._usersAutoRefreshInterval) {
-          window._usersAutoRefreshInterval = setInterval(() => {
-            loadUsersTable(true);
+          presencePollingInterval = setInterval(() => {
+            if (!document.hidden) updateOnlinePresence();
           }, 15000);
         }
 
-        // ⚡ Supabase Realtime: instantly refresh table whenever any student registers or is edited
-        if (!window._usersRealtimeSubscribed && window.DB && typeof DB.getSbClient === 'function') {
-          try {
-            const sb = DB.getSbClient();
-            if (sb && typeof sb.channel === 'function') {
-              window._usersRealtimeSubscribed = true;
-              sb.channel('admin-realtime-users-changes')
-                .on('postgres_changes', { event: '*', schema: 'public', table: 'app_users' }, () => {
-                  loadUsersTable(true);
-                })
-                .subscribe();
-            }
-          } catch (e) {
-            console.warn('Realtime subscription notice:', e);
-          }
+        // 🔄 Automatic background refresh (silent) every 15 seconds when visible (0 Realtime quota)
+        if (!window._usersAutoRefreshInterval) {
+          window._usersAutoRefreshInterval = setInterval(() => {
+            if (!document.hidden) loadUsersTable(true);
+          }, 15000);
         }
 
         // ☁️ Initial silent background Cloudflare sync (zero manual clicks required)

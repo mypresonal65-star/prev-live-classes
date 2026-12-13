@@ -1,6 +1,6 @@
 // ===== SUPABASE CONFIG =====
-const SUPABASE_URL = 'https://wpfiukvawwmevgkfqbdz.supabase.co';
-const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndwZml1a3Zhd3dtZXZna2ZxYmR6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE5MTI5MDUsImV4cCI6MjEwNzQ4ODkwNX0.qS5iNiEQo6-O8emH4nnhzek_ykW-DAazu4m83uoS8Ro';
+const SUPABASE_URL = 'https://yplivbbcjezqvobymnil.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlwbGl2YmJjamV6cXZvYnltbmlsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcwODE4MjEsImV4cCI6MjExMjY1NzgyMX0.Vgc1Fj_ySJ6w65R4iIplxujauKS__IcRNeM8HTbtPpc';
 
 // Initialize Supabase client
 let sbClient = null;
@@ -2571,8 +2571,9 @@ function enforceTopLiveVisibility(list, maxVisible = MAX_VISIBLE_LIVE_CLASSES) {
     };
   });
 
-  // Background sync hidden status to Supabase for the piche wali classes
-  if (toHideInSupabase.length > 0 && typeof sbClient !== 'undefined' && sbClient && typeof sbClient.from === 'function') {
+  // Background sync hidden status to Supabase ONLY when executed by an authenticated Admin
+  const isAdminSession = (typeof getAdminToken === 'function') && Boolean(getAdminToken());
+  if (isAdminSession && toHideInSupabase.length > 0 && typeof sbClient !== 'undefined' && sbClient && typeof sbClient.from === 'function') {
     setTimeout(async () => {
       try {
         for (const hid of toHideInSupabase) {
@@ -2617,17 +2618,21 @@ async function getLiveClasses(force = false) {
       let workerList = [];
 
       // 1. Authoritative: Fetch from Supabase live_classes table with generous 7000ms timeout
+      const isAdminSession = (typeof getAdminToken === 'function') && Boolean(getAdminToken());
       if (checkClient()) {
         try {
-          const sbPromise = sbClient
+          let sbQuery = sbClient
             .from('live_classes')
             .select('*')
             .not('title', 'like', '__CONFIG_%')
             .neq('status', 'config')
             .neq('url', 'config')
             .order('created_at', { ascending: false });
+          if (!isAdminSession) {
+            sbQuery = sbQuery.limit(30);
+          }
           const timeoutPromise = new Promise(resolve => setTimeout(() => resolve({ data: null, error: 'timeout' }), 7000));
-          const { data, error } = await Promise.race([sbPromise, timeoutPromise]);
+          const { data, error } = await Promise.race([sbQuery, timeoutPromise]);
           if (!error && Array.isArray(data) && data.length > 0) {
             workerList = data.map(item => {
               const rawId = item.raw_id ? Number(item.raw_id) : (String(item.id).startsWith('imp_') ? parseInt(String(item.id).replace('imp_', ''), 10) : null);
@@ -2650,62 +2655,69 @@ async function getLiveClasses(force = false) {
         }
       }
 
-      // 2. Fetch from Cloudflare Worker /important/all to merge any items Supabase is missing (Dual-Cloud Resilience)
-      try {
-        const res = await workerApiCall('/important/all');
-        if (res && res.success && Array.isArray(res.items)) {
-          const wkItems = res.items.map(item => {
-            const rawId = Number(item.id);
-            const isVis = (item.is_visible !== undefined && item.is_visible !== null)
-              ? (item.is_visible === 1 || item.is_visible === true ? 1 : 0)
-              : (item.status === 'hidden' || item.status === 'ended' || item.status === 'offline' ? 0 : 1);
-            return {
-              id: 'imp_' + item.id,
-              raw_id: rawId,
-              title: item.title,
-              url: item.link,
-              status: isVis === 1 ? 'live' : 'hidden',
-              is_visible: isVis,
-              created_at: item.created_at,
-              section: 'math',
-              instructor: 'Spider Classes',
-              description: 'Live Interactive Session'
-            };
-          });
+      // 2. Fetch from Cloudflare Worker /important/all ONLY for Admin or as fallback if Supabase returned 0 items
+      if (isAdminSession || workerList.length === 0) {
+        try {
+          const res = await workerApiCall('/important/all');
+          if (res && res.success && Array.isArray(res.items)) {
+            const wkItems = res.items
+              .filter(item => {
+                const t = String(item.title || '').trim();
+                return !t.startsWith('__CONFIG_') && !t.includes('CONFIG_CHAPTER_PLAYLISTS') && item.link !== 'config';
+              })
+              .map(item => {
+                const rawId = Number(item.id);
+                const isVis = (item.is_visible !== undefined && item.is_visible !== null)
+                  ? (item.is_visible === 1 || item.is_visible === true ? 1 : 0)
+                  : (item.status === 'hidden' || item.status === 'ended' || item.status === 'offline' ? 0 : 1);
+                return {
+                  id: 'imp_' + item.id,
+                  raw_id: rawId,
+                  title: item.title,
+                  url: item.link,
+                  status: isVis === 1 ? 'live' : 'hidden',
+                  is_visible: isVis,
+                  created_at: item.created_at,
+                  section: 'math',
+                  instructor: 'Spider Classes',
+                  description: 'Live Interactive Session'
+                };
+              });
 
-          if (workerList.length === 0) {
-            workerList = wkItems;
-          } else {
-            // Merge any items from Worker that Supabase might be missing
-            const missingToSync = [];
-            for (const wk of wkItems) {
-              if (!workerList.some(sb => isSameLiveId(sb, wk.id))) {
-                workerList.unshift(wk);
-                missingToSync.push(wk);
+            if (workerList.length === 0) {
+              workerList = wkItems;
+            } else if (isAdminSession) {
+              // Merge any items from Worker that Supabase might be missing
+              const missingToSync = [];
+              for (const wk of wkItems) {
+                if (!workerList.some(sb => isSameLiveId(sb, wk.id))) {
+                  workerList.unshift(wk);
+                  missingToSync.push(wk);
+                }
+              }
+              // Auto self-heal: sync missing items to Supabase in background (Admin only)
+              if (missingToSync.length > 0 && checkClient()) {
+                setTimeout(async () => {
+                  try {
+                    const toInsert = missingToSync.map(m => ({
+                      id: String(m.id),
+                      title: String(m.title),
+                      url: String(m.url),
+                      status: m.is_visible === 0 ? 'hidden' : 'live',
+                      scheduled_at: m.created_at || new Date().toISOString(),
+                      instructor: 'Spider Classes',
+                      description: '',
+                      created_at: m.created_at || new Date().toISOString()
+                    }));
+                    await sbClient.from('live_classes').upsert(toInsert, { onConflict: 'id' });
+                  } catch (e) { }
+                }, 100);
               }
             }
-            // Auto self-heal: sync missing items to Supabase in background
-            if (missingToSync.length > 0 && checkClient()) {
-              setTimeout(async () => {
-                try {
-                  const toInsert = missingToSync.map(m => ({
-                    id: String(m.id),
-                    title: String(m.title),
-                    url: String(m.url),
-                    status: m.is_visible === 0 ? 'hidden' : 'live',
-                    scheduled_at: m.created_at || new Date().toISOString(),
-                    instructor: 'Spider Classes',
-                    description: '',
-                    created_at: m.created_at || new Date().toISOString()
-                  }));
-                  await sbClient.from('live_classes').upsert(toInsert, { onConflict: 'id' });
-                } catch (e) { }
-              }, 100);
-            }
           }
+        } catch (e) {
+          console.warn('Worker important/all fetch notice:', e.message);
         }
-      } catch (e) {
-        console.warn('Worker important/all fetch notice:', e.message);
       }
 
       // 3. Combine worker/supabase items + local items (avoid duplicate ids)
@@ -3676,6 +3688,58 @@ async function computeSha256Str(str) {
   return hashPassword(str);
 }
 
+// Helpers for UUID validation, case-safe email lookup, and accurate Supabase error messages
+function _isValidUuid(val) {
+  return typeof val === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(val.trim());
+}
+
+function _isQuotaRestrictedError(err) {
+  const msg = ((err && (err.message || err.error_description || err.details || String(err))) || '').toLowerCase();
+  return msg.includes('exceed_realtime_message_count_quota') || msg.includes('service for this project is restricted') || msg.includes('spend cap');
+}
+
+function _formatSupabaseError(err, fallbackMsg = 'Database error occurred. Please try again.') {
+  const msg = (err && (err.message || err.error_description || err.details || String(err))) || '';
+  const lower = msg.toLowerCase();
+  if (_isQuotaRestrictedError(err)) {
+    return '⚠️ Server database is temporarily restricted (Supabase Realtime quota exceeded). Please contact Admin to upgrade/restore the database.';
+  }
+  if (lower.includes('failed to fetch') || lower.includes('network') || lower.includes('timeout')) {
+    return 'Unable to connect to the database server. Please check your internet connection and try again.';
+  }
+  return msg || fallbackMsg;
+}
+
+async function _findAppUserByEmail(cleanEmail, selectCols = '*') {
+  const { data: exactUser, error: exactErr } = await sbClient
+    .from('app_users')
+    .select(selectCols)
+    .eq('email', cleanEmail)
+    .maybeSingle();
+
+  if (exactErr) {
+    return { user: null, error: exactErr };
+  }
+  if (exactUser) {
+    return { user: exactUser, error: null };
+  }
+
+  // Case-insensitive fallback if email was stored with uppercase letters
+  const { data: candidates, error: ilikeErr } = await sbClient
+    .from('app_users')
+    .select(selectCols)
+    .ilike('email', cleanEmail)
+    .limit(5);
+
+  if (ilikeErr) {
+    return { user: null, error: ilikeErr };
+  }
+  const matched = Array.isArray(candidates)
+    ? candidates.find(u => (u.email || '').toLowerCase().trim() === cleanEmail) || null
+    : null;
+  return { user: matched, error: null };
+}
+
 // Student Self-Registration (With Full Name, Email, Password -> Status: 'pending' awaiting Admin approval)
 async function registerUser(name, email, password) {
   const cleanName = (name || '').trim();
@@ -3692,36 +3756,38 @@ async function registerUser(name, email, password) {
     return { success: false, error: 'Password must be at least 4 characters long.' };
   }
 
-  // 1. Check if user already exists in Supabase app_users
-  if (checkClient()) {
-    try {
-      const { data: existingUser } = await sbClient
-        .from('app_users')
-        .select('id, email, status, name')
-        .eq('email', cleanEmail)
-        .maybeSingle();
+  if (!checkClient()) {
+    return { success: false, error: 'Database connection unavailable. Please refresh the page and try again.' };
+  }
 
-      if (existingUser) {
-        if (existingUser.status === 'pending') {
-          return {
-            success: false,
-            error: 'An account with this email is already registered and waiting for Admin approval.'
-          };
-        } else if (existingUser.status === 'rejected') {
-          return {
-            success: false,
-            error: 'This email account was previously rejected. Please contact the administrator.'
-          };
-        } else {
-          return {
-            success: false,
-            error: 'An account with this email already exists. Please sign in directly.'
-          };
-        }
-      }
-    } catch (e) {
-      console.warn('Check existing user notice:', e);
+  // 1. Check if user already exists in Supabase app_users
+  try {
+    const { user: existingUser, error: lookupError } = await _findAppUserByEmail(cleanEmail, 'id, email, status, name');
+    if (lookupError) {
+      return { success: false, error: _formatSupabaseError(lookupError, 'Unable to verify registration right now. Please try again.') };
     }
+
+    if (existingUser) {
+      if (existingUser.status === 'pending') {
+        return {
+          success: false,
+          error: 'An account with this email is already registered and waiting for Admin approval.'
+        };
+      } else if (existingUser.status === 'rejected') {
+        return {
+          success: false,
+          error: 'This email account was previously rejected. Please contact the administrator.'
+        };
+      } else {
+        return {
+          success: false,
+          error: 'An account with this email already exists. Please sign in directly.'
+        };
+      }
+    }
+  } catch (e) {
+    console.warn('Check existing user error:', e);
+    return { success: false, error: _formatSupabaseError(e, 'Unable to check registration right now. Please try again.') };
   }
 
   // 2. Hash Password Securely
@@ -3729,27 +3795,25 @@ async function registerUser(name, email, password) {
 
   // 3. Insert new student into Supabase app_users with status: 'pending' (Admin must approve!)
   let createdUser = null;
-  if (checkClient()) {
-    try {
-      const { data, error } = await sbClient
-        .from('app_users')
-        .insert({
-          name: cleanName,
-          email: cleanEmail,
-          password_hash: passwordHash,
-          role: 'student',
-          status: 'pending', // 🛑 Requires Admin Approval!
-          created_at: new Date().toISOString()
-        })
-        .select()
-        .single();
+  try {
+    const { data, error } = await sbClient
+      .from('app_users')
+      .insert({
+        name: cleanName,
+        email: cleanEmail,
+        password_hash: passwordHash,
+        role: 'student',
+        status: 'pending', // 🛑 Requires Admin Approval!
+        created_at: new Date().toISOString()
+      })
+      .select()
+      .single();
 
-      if (error) throw error;
-      createdUser = data;
-    } catch (e) {
-      console.error('Registration Supabase insert error:', e);
-      return { success: false, error: e.message || 'Failed to submit registration. Please try again.' };
-    }
+    if (error) throw error;
+    createdUser = data;
+  } catch (e) {
+    console.error('Registration Supabase insert error:', e);
+    return { success: false, error: _formatSupabaseError(e, 'Failed to submit registration. Please try again.') };
   }
 
   // 4. Background Sync with Cloudflare Worker & in-memory cache
@@ -3817,19 +3881,26 @@ async function loginUser(email, password) {
   }
 
   // 2. Authentication via Supabase app_users table (Students & Database Admins)
-  if (checkClient()) {
-    try {
-      const { data: dbUser, error } = await sbClient
-        .from('app_users')
-        .select('*')
-        .eq('email', cleanEmail)
-        .maybeSingle();
+  if (!checkClient()) {
+    return {
+      success: false,
+      error: 'Database connection unavailable. Please refresh the page and try again.'
+    };
+  }
 
-      if (error) {
-        console.warn('Supabase login query error:', error.message);
-      }
+  try {
+    const { user: dbUser, error } = await _findAppUserByEmail(cleanEmail, '*');
 
-      if (dbUser) {
+    if (error) {
+      console.warn('Supabase login query error:', error.message || error);
+      return {
+        success: false,
+        isDatabaseError: true,
+        error: _formatSupabaseError(error, 'Unable to verify your account right now. Please try again in a moment.')
+      };
+    }
+
+    if (dbUser) {
         // A. Check Status
         if (dbUser.status === 'pending') {
           return {
@@ -3978,12 +4049,14 @@ async function loginUser(email, password) {
           message: 'Sign in successful!'
         };
       }
-    } catch (err) {
-      console.warn('Supabase login check error:', err);
-    }
+  } catch (err) {
+    console.warn('Supabase login check error:', err);
+    return {
+      success: false,
+      isDatabaseError: true,
+      error: _formatSupabaseError(err, 'Connection error while signing in. Please try again.')
+    };
   }
-
-
 
   return {
     success: false,
@@ -4003,12 +4076,17 @@ async function adminApproveStudent(userId, email) {
   if (checkClient()) {
     try {
       let q = sbClient.from('app_users').update({ status: 'approved', current_session_id: null });
-      if (cleanEmail) q = q.eq('email', cleanEmail);
-      else if (userId && !userId.startsWith('cf_')) q = q.eq('id', userId);
+      if (cleanEmail) q = q.ilike('email', cleanEmail);
+      else if (_isValidUuid(userId)) q = q.eq('id', userId.trim());
+      else return { success: false, error: 'Missing student identifier.' };
       const { error } = await q;
-      if (error) console.warn('Supabase approve notice:', error.message);
+      if (error) {
+        console.warn('Supabase approve notice:', error.message);
+        return { success: false, error: _formatSupabaseError(error) };
+      }
     } catch (e) {
       console.warn('Supabase approve exception:', e.message);
+      return { success: false, error: _formatSupabaseError(e) };
     }
   }
   if (cleanEmail) {
@@ -4023,12 +4101,17 @@ async function adminRejectStudent(userId, email) {
   if (checkClient()) {
     try {
       let q = sbClient.from('app_users').update({ status: 'rejected', current_session_id: null });
-      if (cleanEmail) q = q.eq('email', cleanEmail);
-      else if (userId && !userId.startsWith('cf_')) q = q.eq('id', userId);
+      if (cleanEmail) q = q.ilike('email', cleanEmail);
+      else if (_isValidUuid(userId)) q = q.eq('id', userId.trim());
+      else return { success: false, error: 'Missing student identifier.' };
       const { error } = await q;
-      if (error) console.warn('Supabase reject notice:', error.message);
+      if (error) {
+        console.warn('Supabase reject notice:', error.message);
+        return { success: false, error: _formatSupabaseError(error) };
+      }
     } catch (e) {
       console.warn('Supabase reject exception:', e.message);
+      return { success: false, error: _formatSupabaseError(e) };
     }
   }
   if (cleanEmail) {
@@ -4044,12 +4127,17 @@ async function resetStudentDeviceSession(userId, email) {
   if (checkClient()) {
     try {
       let q = sbClient.from('app_users').update({ current_session_id: null });
-      if (userId && !userId.startsWith('cf_')) q = q.eq('id', userId);
-      else if (cleanEmail) q = q.eq('email', cleanEmail);
+      if (_isValidUuid(userId)) q = q.eq('id', userId.trim());
+      else if (cleanEmail) q = q.ilike('email', cleanEmail);
+      else return { success: false, error: 'Missing student identifier.' };
       const { error } = await q;
-      if (error) console.warn('Supabase reset session notice:', error.message);
+      if (error) {
+        console.warn('Supabase reset session notice:', error.message);
+        return { success: false, error: _formatSupabaseError(error) };
+      }
     } catch (e) {
       console.warn('Supabase reset session exception:', e.message);
+      return { success: false, error: _formatSupabaseError(e) };
     }
   }
 
@@ -4073,23 +4161,54 @@ async function adminSetStudentPassword(userId, email, newPassword) {
   if (!pwd || pwd.length < 4) {
     return { success: false, error: 'Password must be at least 4 characters long.' };
   }
-  const hash = await hashPassword(pwd);
-  if (checkClient()) {
-    try {
-      let q = sbClient.from('app_users').update({
-        password_hash: hash,
-        status: 'approved'
-      });
-      if (userId) q = q.eq('id', userId);
-      else if (cleanEmail) q = q.eq('email', cleanEmail);
-      const { error } = await q;
-      if (error) throw error;
-    } catch (e) {
-      return { success: false, error: e.message };
-    }
+  if (!checkClient()) {
+    return { success: false, error: 'Database unavailable. Please refresh and try again.' };
   }
+
+  const hash = await hashPassword(pwd);
+  try {
+    let updatedRows = null;
+
+    if (_isValidUuid(userId)) {
+      const { data, error } = await sbClient
+        .from('app_users')
+        .update({ password_hash: hash, status: 'approved' })
+        .eq('id', userId.trim())
+        .select('id');
+      if (error) throw error;
+      updatedRows = data;
+    }
+
+    if ((!updatedRows || updatedRows.length === 0) && cleanEmail) {
+      const { data, error } = await sbClient
+        .from('app_users')
+        .update({ password_hash: hash, status: 'approved' })
+        .ilike('email', cleanEmail)
+        .select('id');
+      if (error) throw error;
+      updatedRows = data;
+    }
+
+    if ((!updatedRows || updatedRows.length === 0) && cleanEmail) {
+      const resolvedName = getStudentNameByEmail(cleanEmail, cleanEmail.split('@')[0]);
+      const { error: upsErr } = await sbClient
+        .from('app_users')
+        .upsert({
+          name: resolvedName,
+          email: cleanEmail,
+          password_hash: hash,
+          role: 'student',
+          status: 'approved',
+          created_at: new Date().toISOString()
+        }, { onConflict: 'email' });
+      if (upsErr) throw upsErr;
+    }
+  } catch (e) {
+    return { success: false, error: _formatSupabaseError(e, 'Failed to save student password.') };
+  }
+
   if (cleanEmail) {
-    try { await addAllowedEmail(cleanEmail); } catch (e) { }
+    addAllowedEmail(cleanEmail, true).catch(() => { });
   }
   showToast(`Password updated for ${cleanEmail || 'student'}!`, 'success');
   return { success: true, password: pwd };
@@ -4143,11 +4262,11 @@ async function adminAddStudent(name, email, password, status = 'approved') {
         .single();
 
       if (error) throw error;
-      try { await addAllowedEmail(cleanEmail); } catch (e) { }
+      addAllowedEmail(cleanEmail, true).catch(() => { });
       showToast(`Student ${cleanName} added with password!`, 'success');
       return { success: true, user: data, password: cleanPwd };
     } catch (e) {
-      return { success: false, error: e.message };
+      return { success: false, error: _formatSupabaseError(e) };
     }
   }
   return { success: false, error: 'Database unavailable' };
@@ -4544,11 +4663,10 @@ async function validateUserSession() {
   if (user.role !== 'admin' && user.email) {
     try {
       if (checkClient()) {
-        const { data: dbUser, error } = await sbClient
-          .from('app_users')
-          .select('id, name, status, current_session_id')
-          .eq('email', user.email.toLowerCase().trim())
-          .maybeSingle();
+        const { user: dbUser, error } = await _findAppUserByEmail(
+          user.email.toLowerCase().trim(),
+          'id, email, name, status, current_session_id'
+        );
 
         if (error) {
           // If offline or network drop, keep valid so student isn't disconnected
@@ -4716,9 +4834,11 @@ function handleSessionConflict(customMsg) {
   }
 }
 
-// Background session watcher: Realtime + Throttled Polling + Tab focus listener
+// Background session watcher: Visibility-aware REST Polling + Tab focus listener (0 Realtime messages!)
 let _sessionWatcherInterval = null;
 let _sessionRealtimeChannel = null;
+let _sessionFocusHandler = null;
+let _sessionVisibilityHandler = null;
 let _lastSessionCheckTime = 0;
 
 function startSessionWatcher(onConflict) {
@@ -4734,9 +4854,10 @@ function startSessionWatcher(onConflict) {
   };
 
   const check = async (force = false) => {
+    if (!force && typeof document !== 'undefined' && document.hidden) return;
     const now = Date.now();
-    // Throttle checks to once every 25 seconds unless forced
-    if (!force && (now - _lastSessionCheckTime < 25000)) return;
+    // Throttle checks to once every 20 seconds unless forced
+    if (!force && (now - _lastSessionCheckTime < 20000)) return;
     _lastSessionCheckTime = now;
 
     try {
@@ -4749,55 +4870,25 @@ function startSessionWatcher(onConflict) {
     } catch (e) { }
   };
 
-  // Periodic heartbeat every 45s (safe from aggressive network thrashing)
+  // Periodic check every 30s when tab is visible (REST-only, zero Realtime quota impact)
   if (_sessionWatcherInterval) clearInterval(_sessionWatcherInterval);
-  _sessionWatcherInterval = setInterval(() => check(false), 45000);
+  _sessionWatcherInterval = setInterval(() => check(false), 30000);
 
-  // Throttled check on tab focus or visibility change
-  window.addEventListener('focus', () => check(false));
-  document.addEventListener('visibilitychange', () => {
+  // Clean up any existing listeners before attaching new ones
+  if (_sessionFocusHandler) window.removeEventListener('focus', _sessionFocusHandler);
+  if (_sessionVisibilityHandler) document.removeEventListener('visibilitychange', _sessionVisibilityHandler);
+
+  _sessionFocusHandler = () => check(false);
+  _sessionVisibilityHandler = () => {
     if (!document.hidden) check(false);
-  });
+  };
+  window.addEventListener('focus', _sessionFocusHandler);
+  document.addEventListener('visibilitychange', _sessionVisibilityHandler);
 
-  // Supabase Realtime event subscription
-  try {
-    if (sbClient && typeof sbClient.channel === 'function' && user.id) {
-      if (_sessionRealtimeChannel) {
-        sbClient.removeChannel(_sessionRealtimeChannel);
-      }
-      _sessionRealtimeChannel = sbClient.channel('watch-session-' + user.id)
-        .on('postgres_changes', {
-          event: 'UPDATE',
-          schema: 'public',
-          table: 'app_users',
-          filter: `id=eq.${user.id}`
-        }, (payload) => {
-          if (!payload || !payload.new) return;
-
-          if (payload.new.status === 'rejected') {
-            logoutUser('Account access revoked by administrator.');
-            return;
-          }
-
-          const deviceId = getPersistentDeviceId();
-          const newSid = payload.new.current_session_id;
-
-          // ONLY trigger conflict if current_session_id is an explicit non-empty string,
-          // different from current session AND doesn't belong to this device!
-          // (Partial Postgres payloads with undefined/null MUST be ignored!)
-          if (
-            typeof newSid === 'string' &&
-            newSid.trim() !== '' &&
-            newSid !== user.session_id &&
-            (!deviceId || !newSid.includes(deviceId))
-          ) {
-            conflictHandler();
-          }
-        })
-        .subscribe();
-    }
-  } catch (e) {
-    console.warn('Realtime watcher subscription notice:', e);
+  // Ensure any previously opened Realtime channel is cleaned up
+  if (_sessionRealtimeChannel && sbClient && typeof sbClient.removeChannel === 'function') {
+    try { sbClient.removeChannel(_sessionRealtimeChannel); } catch (e) { }
+    _sessionRealtimeChannel = null;
   }
 }
 
@@ -6652,11 +6743,17 @@ function addIncomingChatMessage(msg) {
 
 // ===== ⚡ LIVE CHAT AUTO-PURGE (CLEARS EVERY 2-3 HOURS, DOUBTS REMAIN PERMANENT) =====
 const LIVE_CHAT_MAX_AGE_MS = 2.5 * 60 * 60 * 1000; // 2.5 hours
+let _lastLiveChatPurgeTs = 0;
 
-async function purgeOldLiveChatMessages() {
-  const cutoffTime = new Date(Date.now() - LIVE_CHAT_MAX_AGE_MS).toISOString();
-  // 1. Delete expired live chat messages from Supabase
-  if (checkClient()) {
+async function purgeOldLiveChatMessages(force = false) {
+  const now = Date.now();
+  const cutoffTime = new Date(now - LIVE_CHAT_MAX_AGE_MS).toISOString();
+  const isAdminSession = Boolean(getAdminToken());
+
+  // 1. Delete expired live chat messages from Supabase ONLY from Admin (throttled to once per 15 min)
+  // so 50+ concurrent students don't fire thousands of DELETE queries every 2.5 seconds.
+  if (isAdminSession && (force || (now - _lastLiveChatPurgeTs > 15 * 60 * 1000)) && checkClient()) {
+    _lastLiveChatPurgeTs = now;
     try {
       await sbClient
         .from('chat_messages')
@@ -6672,7 +6769,7 @@ async function purgeOldLiveChatMessages() {
     const filtered = local.filter(m => {
       if (m.chat_type === 'live') {
         const msgTime = new Date(m.created_at || 0).getTime();
-        return (Date.now() - msgTime) < LIVE_CHAT_MAX_AGE_MS;
+        return (now - msgTime) < LIVE_CHAT_MAX_AGE_MS;
       }
       return true; // Keep all doubt messages permanently!
     });
@@ -6684,16 +6781,28 @@ async function purgeOldLiveChatMessages() {
 
 async function getChatMessages(filter = 'all') {
   let messages = [];
+  const isMetaOnly = filter === 'doubts_meta';
   if (checkClient()) {
     try {
-      const { data, error } = await sbClient
+      let query = sbClient
         .from('chat_messages')
-        .select('*')
-        .order('created_at', { ascending: false })
-        .limit(150);
+        .select(isMetaOnly ? 'id,email,chat_type,created_at' : '*')
+        .order('created_at', { ascending: false });
+
+      if (filter === 'live') {
+        query = query.eq('chat_type', 'live').limit(60);
+      } else if (filter === 'doubts' || filter === 'doubt' || isMetaOnly) {
+        query = query.neq('chat_type', 'live').limit(isMetaOnly ? 40 : 80);
+      } else {
+        query = query.limit(120);
+      }
+
+      const { data, error } = await query;
       if (!error && Array.isArray(data)) {
         messages = data;
-        saveLocalChatMessages(data);
+        if (!isMetaOnly && (filter === 'all' || filter === 'doubts' || filter === 'doubt')) {
+          saveLocalChatMessages(data);
+        }
       } else {
         messages = getLocalChatMessages();
       }
@@ -6711,7 +6820,7 @@ async function getChatMessages(filter = 'all') {
     if (m && m.id && !seen.has(m.id)) {
       seen.add(m.id);
       // Real-time student name normalization across all chat messages
-      if (m.email && m.role !== 'admin' && !m.email.toLowerCase().includes('admin')) {
+      if (!isMetaOnly && m.email && m.role !== 'admin' && !m.email.toLowerCase().includes('admin')) {
         m.sender_name = getStudentNameByEmail(m.email, m.sender_name);
       }
       deduped.push(m);
@@ -6731,7 +6840,7 @@ async function getChatMessages(filter = 'all') {
   }
 
   // Filter 2: Doubts Chat only (PERMANENT - live stream msgs NEVER appear here)
-  if (filter === 'doubts' || filter === 'doubt') {
+  if (filter === 'doubts' || filter === 'doubt' || isMetaOnly) {
     return messages.filter(m => m.chat_type !== 'live');
   }
 
@@ -6832,10 +6941,16 @@ async function clearAllChatMessages() {
   return { success: true };
 }
 
-// ===== 👥 REAL-TIME ONLINE PRESENCE ENGINE =====
+// ===== 👥 ONLINE PRESENCE ENGINE (REST + SERVER MEMORY, 0 REALTIME QUOTA) =====
 let _sbPresenceChannel = null;
 let _sbAdminPresenceChannel = null;
 let _sbPresenceUsers = [];
+let _sbHeartbeatBackoffUntil = 0;
+let _cachedUnifiedOnline = null;
+let _cachedUnifiedOnlineTime = 0;
+let _inFlightUnifiedOnlinePromise = null;
+let _lastWorkerOnlineFetchTime = 0;
+let _cachedWorkerOnlineUsers = [];
 const ADMIN_EMAILS_FILTER = new Set(['stackbyujjwal@gmail.com', 'mj5000500@gmail.com']);
 
 function isLegitStudent(user) {
@@ -6846,57 +6961,13 @@ function isLegitStudent(user) {
   return true;
 }
 
+// Kept as safe no-ops to preserve API compatibility without consuming Supabase Realtime quota
 function initSupabaseStudentPresence(user) {
-  if (!isLegitStudent(user)) return;
-  if (!checkClient() || _sbPresenceChannel) return;
-  try {
-    const cleanEmail = (user.email || '').toLowerCase().trim();
-    _sbPresenceChannel = sbClient.channel('study-portal-presence', {
-      config: { presence: { key: cleanEmail } }
-    });
-    _sbPresenceChannel.subscribe(async (status) => {
-      if (status === 'SUBSCRIBED') {
-        try {
-          await _sbPresenceChannel.track({
-            email: cleanEmail,
-            name: user.name || cleanEmail.split('@')[0],
-            role: 'student',
-            onlineAt: Date.now()
-          });
-        } catch (e) { }
-      }
-    });
-  } catch (e) { }
+  return;
 }
 
 function initSupabaseAdminPresence(callback) {
-  if (!checkClient() || _sbAdminPresenceChannel) return;
-  try {
-    _sbAdminPresenceChannel = sbClient.channel('study-portal-presence');
-    _sbAdminPresenceChannel.on('presence', { event: 'sync' }, () => {
-      const state = _sbAdminPresenceChannel.presenceState();
-      const users = [];
-      for (const key of Object.keys(state)) {
-        const items = state[key] || [];
-        items.forEach(it => {
-          const em = (it.email || key || '').toLowerCase().trim();
-          if (em && !ADMIN_EMAILS_FILTER.has(em) && it.role !== 'admin') {
-            users.push({
-              email: em,
-              name: it.name || em.split('@')[0],
-              role: 'student',
-              online: true,
-              source: 'supabase',
-              lastSeen: it.onlineAt || Date.now()
-            });
-          }
-        });
-      }
-      _sbPresenceUsers = users;
-      if (typeof callback === 'function') callback(users);
-    });
-    _sbAdminPresenceChannel.subscribe();
-  } catch (e) { }
+  return;
 }
 
 function recordStudentHeartbeat(user) {
@@ -6922,11 +6993,11 @@ function recordStudentHeartbeat(user) {
     } else {
       list.push(item);
     }
-    const active = list.filter(u => now - u.lastSeen < 60000);
+    const active = list.filter(u => now - u.lastSeen < 120000);
     localStorage.setItem(ONLINE_STORAGE_KEY, JSON.stringify(active));
   } catch (e) { }
 
-  // 2. Broadcast to Central Server Presence Store (Multi-browser / cross-device)
+  // 2. Broadcast to Central Server Presence Store (Multi-browser / cross-device, 0 Supabase load)
   try {
     if (typeof fetch !== 'undefined') {
       const origin = (typeof window !== 'undefined' && window.location && window.location.origin && window.location.origin !== 'null' && !window.location.origin.startsWith('file')) ? window.location.origin : 'http://localhost:8085';
@@ -6944,23 +7015,22 @@ function recordStudentHeartbeat(user) {
     }
   } catch (e) { }
 
-  // 3. Connect Supabase Realtime Presence channel if available
+  // 3. Supabase Cloud DB Heartbeat (Throttled to once every 60s when visible; backs off if restricted)
   try {
-    initSupabaseStudentPresence(user);
-  } catch (e) { }
-
-  // 4. Supabase Cloud DB Heartbeat (Throttled to every 30s)
-  try {
-    if (typeof window !== 'undefined') {
+    if (typeof window !== 'undefined' && !(typeof document !== 'undefined' && document.hidden) && now >= _sbHeartbeatBackoffUntil) {
       if (!window._lastSbPingMap) window._lastSbPingMap = new Map();
       const lastDbPing = window._lastSbPingMap.get(cleanEmail) || 0;
-      if (now - lastDbPing > 30000 && checkClient()) {
+      if (now - lastDbPing > 60000 && checkClient()) {
         window._lastSbPingMap.set(cleanEmail, now);
         sbClient
           .from('app_users')
           .update({ last_login: new Date().toISOString() })
           .eq('email', cleanEmail)
-          .then(() => { })
+          .then(({ error }) => {
+            if (error && _isQuotaRestrictedError(error)) {
+              _sbHeartbeatBackoffUntil = Date.now() + 300000;
+            }
+          })
           .catch(() => { });
       }
     }
@@ -6973,74 +7043,116 @@ function getOnlineStudents() {
     const now = Date.now();
     return list.filter(u => {
       const em = (u.email || '').toLowerCase().trim();
-      return !ADMIN_EMAILS_FILTER.has(em) && u.role !== 'admin' && (now - (u.lastSeen || 0) < 60000);
+      return !ADMIN_EMAILS_FILTER.has(em) && u.role !== 'admin' && (now - (u.lastSeen || 0) < 120000);
     });
   } catch (e) {
     return [];
   }
 }
 
-async function getUnifiedOnlineStudents() {
-  const map = new Map();
+async function getUnifiedOnlineStudents(force = false) {
+  const now = Date.now();
+  if (!force && Array.isArray(_cachedUnifiedOnline) && (now - _cachedUnifiedOnlineTime < 10000)) {
+    return _cachedUnifiedOnline;
+  }
+  if (_inFlightUnifiedOnlinePromise) {
+    return _inFlightUnifiedOnlinePromise;
+  }
 
-  // 1. Fetch real-time active users from Local Server Presence Engine
-  try {
-    const origin = (typeof window !== 'undefined' && window.location && window.location.origin && window.location.origin !== 'null' && !window.location.origin.startsWith('file')) ? window.location.origin : 'http://localhost:8085';
-    const res = await fetch(`${origin}/api-local/online-students`, { cache: 'no-store' });
-    if (res.ok) {
-      const data = await res.json();
-      if (data && data.success && Array.isArray(data.users)) {
-        data.users.forEach(u => {
+  _inFlightUnifiedOnlinePromise = (async () => {
+    const map = new Map();
+
+    // 1. Fetch real-time active users from Local Server Presence Engine
+    try {
+      const origin = (typeof window !== 'undefined' && window.location && window.location.origin && window.location.origin !== 'null' && !window.location.origin.startsWith('file')) ? window.location.origin : 'http://localhost:8085';
+      const res = await fetch(`${origin}/api-local/online-students`, { cache: 'no-store' });
+      if (res.ok) {
+        const data = await res.json();
+        if (data && data.success && Array.isArray(data.users)) {
+          data.users.forEach(u => {
+            if (u && u.email) {
+              const em = u.email.toLowerCase().trim();
+              if (!ADMIN_EMAILS_FILTER.has(em) && u.role !== 'admin') {
+                map.set(em, {
+                  email: em,
+                  name: u.name || em.split('@')[0],
+                  role: 'student',
+                  page: u.page || 'portal',
+                  online: true,
+                  source: 'server',
+                  lastSeen: u.lastSeen || Date.now()
+                });
+              }
+            }
+          });
+        }
+      }
+    } catch (e) { }
+
+    // 2. Merge Supabase Cloud Database Active Heartbeats (last_login in last 130s)
+    try {
+      if (checkClient()) {
+        const threshold = new Date(Date.now() - 130000).toISOString();
+        const { data: recentUsers } = await sbClient
+          .from('app_users')
+          .select('id, name, email, role, last_login')
+          .gte('last_login', threshold);
+        if (Array.isArray(recentUsers)) {
+          recentUsers.forEach(u => {
+            if (u && u.email) {
+              const em = u.email.toLowerCase().trim();
+              if (!ADMIN_EMAILS_FILTER.has(em) && u.role !== 'admin') {
+                const existing = map.get(em);
+                map.set(em, {
+                  email: em,
+                  name: (existing && existing.name) || u.name || em.split('@')[0],
+                  role: 'student',
+                  page: (existing && existing.page) || 'portal',
+                  online: true,
+                  source: existing ? existing.source : 'supabase_cloud',
+                  lastSeen: (existing && existing.lastSeen) || (u.last_login ? new Date(u.last_login).getTime() : Date.now())
+                });
+              }
+            }
+          });
+        }
+      }
+    } catch (e) { }
+
+    // 3. Merge LocalStorage active heartbeats (same-browser instant fallback)
+    try {
+      const local = getOnlineStudents();
+      if (Array.isArray(local)) {
+        local.forEach(u => {
           if (u && u.email) {
             const em = u.email.toLowerCase().trim();
             if (!ADMIN_EMAILS_FILTER.has(em) && u.role !== 'admin') {
+              const existing = map.get(em);
               map.set(em, {
                 email: em,
-                name: u.name || em.split('@')[0],
+                name: (existing && existing.name) || u.name || em.split('@')[0],
                 role: 'student',
-                page: u.page || 'portal',
+                page: (existing && existing.page) || u.page || 'portal',
                 online: true,
-                source: 'server',
-                lastSeen: u.lastSeen || Date.now()
+                source: existing ? existing.source : 'local',
+                lastSeen: (existing && existing.lastSeen) || u.lastSeen || Date.now()
               });
             }
           }
         });
       }
-    }
-  } catch (e) { }
+    } catch (e) { }
 
-  // 2. Merge Supabase Realtime Presence channel state
-  if (Array.isArray(_sbPresenceUsers) && _sbPresenceUsers.length > 0) {
-    _sbPresenceUsers.forEach(u => {
-      if (u && u.email) {
-        const em = u.email.toLowerCase().trim();
-        if (!ADMIN_EMAILS_FILTER.has(em) && u.role !== 'admin') {
-          const existing = map.get(em);
-          map.set(em, {
-            email: em,
-            name: (existing && existing.name) || u.name || em.split('@')[0],
-            role: 'student',
-            page: (existing && existing.page) || 'portal',
-            online: true,
-            source: existing ? existing.source : 'supabase_realtime',
-            lastSeen: (existing && existing.lastSeen) || Date.now()
-          });
-        }
+    // 4. Merge Cloudflare Worker active users (throttled to once every 30s to protect D1 row reads)
+    try {
+      const tNow = Date.now();
+      if (tNow - _lastWorkerOnlineFetchTime > 30000) {
+        _lastWorkerOnlineFetchTime = tNow;
+        const wk = await getOnlineStudentsFromWorker();
+        if (Array.isArray(wk)) _cachedWorkerOnlineUsers = wk;
       }
-    });
-  }
-
-  // 3. Merge Supabase Cloud Database Active Heartbeats (last_login in last 75s)
-  try {
-    if (checkClient()) {
-      const threshold = new Date(Date.now() - 75000).toISOString();
-      const { data: recentUsers } = await sbClient
-        .from('app_users')
-        .select('id, name, email, role, last_login')
-        .gte('last_login', threshold);
-      if (Array.isArray(recentUsers)) {
-        recentUsers.forEach(u => {
+      if (Array.isArray(_cachedWorkerOnlineUsers)) {
+        _cachedWorkerOnlineUsers.forEach(u => {
           if (u && u.email) {
             const em = u.email.toLowerCase().trim();
             if (!ADMIN_EMAILS_FILTER.has(em) && u.role !== 'admin') {
@@ -7051,78 +7163,37 @@ async function getUnifiedOnlineStudents() {
                 role: 'student',
                 page: (existing && existing.page) || 'portal',
                 online: true,
-                source: existing ? existing.source : 'supabase_cloud',
-                lastSeen: (existing && existing.lastSeen) || (u.last_login ? new Date(u.last_login).getTime() : Date.now())
+                source: existing ? existing.source : 'cloud',
+                lastSeen: (existing && existing.lastSeen) || Date.now()
               });
             }
           }
         });
       }
-    }
-  } catch (e) { }
+    } catch (e) { }
 
-  // 4. Merge LocalStorage active heartbeats (same-browser instant fallback)
-  try {
-    const local = getOnlineStudents();
-    if (Array.isArray(local)) {
-      local.forEach(u => {
-        if (u && u.email) {
-          const em = u.email.toLowerCase().trim();
-          if (!ADMIN_EMAILS_FILTER.has(em) && u.role !== 'admin') {
-            const existing = map.get(em);
-            map.set(em, {
-              email: em,
-              name: (existing && existing.name) || u.name || em.split('@')[0],
-              role: 'student',
-              page: (existing && existing.page) || u.page || 'portal',
-              online: true,
-              source: existing ? existing.source : 'local',
-              lastSeen: (existing && existing.lastSeen) || u.lastSeen || Date.now()
-            });
-          }
-        }
-      });
-    }
-  } catch (e) { }
-
-  // 5. Merge Cloudflare Worker active users (Optional cloud fallback if available)
-  try {
-    const workerList = await getOnlineStudentsFromWorker();
-    if (Array.isArray(workerList)) {
-      workerList.forEach(u => {
-        if (u && u.email) {
-          const em = u.email.toLowerCase().trim();
-          if (!ADMIN_EMAILS_FILTER.has(em) && u.role !== 'admin') {
-            const existing = map.get(em);
-            map.set(em, {
-              email: em,
-              name: (existing && existing.name) || u.name || em.split('@')[0],
-              role: 'student',
-              page: (existing && existing.page) || 'portal',
-              online: true,
-              source: existing ? existing.source : 'cloud',
-              lastSeen: (existing && existing.lastSeen) || Date.now()
-            });
-          }
-        }
-      });
-    }
-  } catch (e) { }
-
-  const onlineList = Array.from(map.values());
-  onlineList.forEach(item => {
-    if (item.email) {
-      item.name = getStudentNameByEmail(item.email, item.name);
-    }
+    const onlineList = Array.from(map.values());
+    onlineList.forEach(item => {
+      if (item.email) {
+        item.name = getStudentNameByEmail(item.email, item.name);
+      }
+    });
+    _cachedUnifiedOnline = onlineList;
+    _cachedUnifiedOnlineTime = Date.now();
+    return onlineList;
+  })().finally(() => {
+    _inFlightUnifiedOnlinePromise = null;
   });
-  return onlineList;
+
+  return _inFlightUnifiedOnlinePromise;
 }
 
-// Global automated client-side presence heartbeat loop
+// Global automated client-side presence heartbeat loop (single consolidated loop, visibility-aware)
 if (typeof window !== 'undefined') {
   (function initGlobalPresenceHeartbeat() {
-    function firePresencePing() {
+    function firePresencePing(force = false) {
       try {
+        if (!force && typeof document !== 'undefined' && document.hidden) return;
         if (typeof getCurrentUser !== 'function') return;
         const user = getCurrentUser();
         if (user && user.email && isLegitStudent(user)) {
@@ -7131,12 +7202,12 @@ if (typeof window !== 'undefined') {
       } catch (e) { }
     }
 
-    setTimeout(firePresencePing, 800);
-    setInterval(firePresencePing, 12000);
+    setTimeout(() => firePresencePing(true), 800);
+    setInterval(() => firePresencePing(false), 20000);
 
-    window.addEventListener('focus', firePresencePing);
+    window.addEventListener('focus', () => firePresencePing(true));
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible') firePresencePing();
+      if (document.visibilityState === 'visible') firePresencePing(true);
     });
 
     window.addEventListener('beforeunload', () => {

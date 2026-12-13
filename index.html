@@ -248,7 +248,7 @@
   </div>
 
 
-  <script src="store.js?v=2.9"></script>
+  <script src="store.js?v=3.1"></script>
   <script>
     // ===== AUTH GUARD & ZERO-TRUST SESSION CHECK =====
     (function authGuard() {
@@ -1265,75 +1265,10 @@
       window.location.href = `player.html?live=1&id=${encodeURIComponent(item.id)}&sound=1`;
     }
 
+    // Disabled Supabase Realtime WebSocket channels to eliminate quota exhaustion
+    // (exceed_realtime_message_count_quota). All live updates run via visibility-aware REST polling.
     function initRealtimeSync() {
-      try {
-        if (typeof sbClient !== 'undefined' && sbClient && typeof sbClient.channel === 'function') {
-          // 1. Live stream events
-          const liveCh = sbClient.channel('student-live-channel-' + Math.random().toString(36).substr(2, 6));
-          liveCh.on('postgres_changes', { event: '*', schema: 'public', table: 'live_classes' }, async (payload) => {
-            console.log('⚡ Realtime live stream event received from Admin:', payload);
-            try {
-              const fresh = await DB.getLiveClasses(true);
-              if (Array.isArray(fresh) && fresh.length > 0) {
-                liveClasses = fresh.filter(c => !String(c.title || '').startsWith('__CONFIG_') && c.status !== 'config' && c.url !== 'config');
-                if (window.DB && DB.compareLiveClasses) liveClasses.sort(DB.compareLiveClasses);
-                renderPills();
-                if (activeSub === '_live') {
-                  renderAll();
-                }
-              }
-            } catch (err) {}
-          }).subscribe();
-
-          // 2. Chat message events (Instant Realtime Doubt Notification!)
-          if (_chatRealtimeChannel) {
-            try { sbClient.removeChannel(_chatRealtimeChannel); } catch(e) {}
-          }
-          _chatRealtimeChannel = sbClient.channel('global-doubts-chat')
-            .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'chat_messages' }, (payload) => {
-              handleIncomingRealtimeChatMsg(payload);
-            })
-            .subscribe((status, err) => {
-              if (status === 'SUBSCRIBED') {
-                console.log('⚡ Realtime Doubts Chat Channel Subscribed & Active');
-              } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
-                console.warn('Realtime chat channel reconnecting...', status, err);
-                setTimeout(initRealtimeSync, 3000);
-              }
-            });
-
-          // 3. Student profile name sync (Instantly updates student topbar & chat if admin changes name!)
-          const userCh = sbClient.channel('student-profile-sync-' + Math.random().toString(36).substr(2, 6));
-          userCh.on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'app_users' }, (payload) => {
-            const updated = payload && payload.new;
-            if (updated && updated.email) {
-              const uEmail = (updated.email || '').toLowerCase().trim();
-              if (window.DB && DB.setStudentNameInMemory && updated.name) {
-                DB.setStudentNameInMemory(uEmail, updated.name, true);
-              }
-              const curUser = DB.getCurrentUser();
-              if (curUser && curUser.email && curUser.email.toLowerCase().trim() === uEmail && updated.name) {
-                curUser.name = updated.name;
-                DB.saveUserSession(curUser);
-                const initial = updated.name.charAt(0).toUpperCase();
-                const initialEl = document.getElementById('userInitialBadge');
-                const nameEl = document.getElementById('userNameBadge');
-                const drawerInit = document.getElementById('drawerUserInitial');
-                const drawerNm = document.getElementById('drawerUserName');
-                if (initialEl) initialEl.textContent = initial;
-                if (nameEl) nameEl.textContent = updated.name;
-                if (drawerInit) drawerInit.textContent = initial;
-                if (drawerNm) drawerNm.textContent = updated.name;
-              }
-              _lastStudentChatSig = '';
-              const drawer = document.getElementById('studentChatDrawer');
-              if (drawer && drawer.classList.contains('open')) {
-                loadStudentChat(false);
-              }
-            }
-          }).subscribe();
-        }
-      } catch (e) {}
+      return;
     }
 
     function updateIndexGoogleStatus() {
@@ -1386,8 +1321,7 @@
       renderPills();
       renderAll();
 
-      // Auto-refresh live classes so students see new live classes automatically (8-second loop)
-      setInterval(async () => {
+      async function refreshLiveClassesSafe() {
         try {
           const fresh = await DB.getLiveClasses(true);
           if (Array.isArray(fresh) && fresh.length > 0) {
@@ -1406,39 +1340,23 @@
             }
           }
         } catch (e) {}
-      }, 8000);
+      }
 
-      window.addEventListener('focus', async () => {
-        try {
-          const fresh = await DB.getLiveClasses(true);
-          if (Array.isArray(fresh) && fresh.length > 0) {
-            const valid = fresh.filter(c => !String(c.title || '').startsWith('__CONFIG_') && c.status !== 'config' && c.url !== 'config');
-            if (valid.length > 0) {
-              liveClasses = valid;
-              if (window.DB && DB.compareLiveClasses) liveClasses.sort(DB.compareLiveClasses);
-              renderPills();
-              if (activeSub === '_live') {
-                renderAll();
-              }
-            }
-          }
-        } catch (e) {}
+      // Auto-refresh live classes only when tab is visible (30s loop, low egress & 0 Realtime quota)
+      setInterval(() => {
+        if (!document.hidden) refreshLiveClassesSafe();
+      }, 30000);
+
+      window.addEventListener('focus', refreshLiveClassesSafe);
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) refreshLiveClassesSafe();
       });
 
-      // Start realtime push notifications for both live classes & chats
-      initRealtimeSync();
-
-      // Record student online heartbeat for admin monitor
-      const curUser = DB.getCurrentUser();
-      if (curUser && DB.recordStudentHeartbeat) DB.recordStudentHeartbeat(curUser);
-      setInterval(() => {
-        const u = DB.getCurrentUser();
-        if (u && DB.recordStudentHeartbeat) DB.recordStudentHeartbeat(u);
-      }, 15000);
-
-      // Unread Doubts Notification Badge Polling (fast 2.5s loop & focus)
+      // Unread Doubts Notification Badge Polling (visibility-aware 20s loop + focus)
       checkDoubtChatUnread();
-      setInterval(checkDoubtChatUnread, 2500);
+      setInterval(() => {
+        if (!document.hidden) checkDoubtChatUnread();
+      }, 20000);
       window.addEventListener('focus', checkDoubtChatUnread);
       document.addEventListener('visibilitychange', () => {
         if (!document.hidden) checkDoubtChatUnread();
@@ -1570,7 +1488,7 @@
           return;
         }
 
-        const msgs = await DB.getChatMessages('doubts');
+        const msgs = await DB.getChatMessages('doubts_meta');
         if (!Array.isArray(msgs) || msgs.length === 0) {
           updateDoubtChatBadge(0);
           return;
@@ -1642,7 +1560,9 @@
         markDoubtChatAsSeen();
         loadStudentChat(true);
         if (studentChatInterval) clearInterval(studentChatInterval);
-        studentChatInterval = setInterval(() => loadStudentChat(false), 3500);
+        studentChatInterval = setInterval(() => {
+          if (!document.hidden) loadStudentChat(false);
+        }, 4000);
       }
     }
 
