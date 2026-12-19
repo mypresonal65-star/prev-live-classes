@@ -169,12 +169,12 @@ const server = http.createServer(async (req, res) => {
       }
       const token = encryptStreamUrl(rawUrl, 180);
       res.writeHead(200, { 'Content-Type': 'application/json' });
-      return res.end(JSON.stringify({ 
+      return res.end(JSON.stringify({
         success: true,
         // 🚀 Offload video stream relay to Cloudflare Worker (0MB Render Bandwidth!)
         secureStreamUrl: `${CLOUDFLARE_STREAM_WORKER}/stream-proxy.bin?t=${token}`
       }));
-    } catch(e) {
+    } catch (e) {
       res.writeHead(500, { 'Content-Type': 'application/json' });
       return res.end(JSON.stringify({ error: e.message }));
     }
@@ -190,7 +190,7 @@ const server = http.createServer(async (req, res) => {
         'Access-Control-Allow-Origin': '*'
       });
       return res.end();
-    } catch(e) {
+    } catch (e) {
       res.writeHead(500, { 'Content-Type': 'text/plain' });
       return res.end('Proxy redirect error: ' + e.message);
     }
@@ -270,7 +270,7 @@ const server = http.createServer(async (req, res) => {
         const parsed = JSON.parse(Buffer.concat(bodyChunks).toString('utf8') || '{}');
         const email = (parsed.email || '').toLowerCase().trim();
         if (email) activeStudentsMap.delete(email);
-      } catch (e) {}
+      } catch (e) { }
       res.writeHead(200, {
         'Content-Type': 'application/json',
         'Access-Control-Allow-Origin': '*'
@@ -289,7 +289,7 @@ const server = http.createServer(async (req, res) => {
           res.writeHead(200, { 'Content-Type': 'application/json' });
           return res.end(content || '{}');
         }
-      } catch (e) {}
+      } catch (e) { }
       res.writeHead(200, { 'Content-Type': 'application/json' });
       return res.end('{}');
     }
@@ -335,7 +335,7 @@ const server = http.createServer(async (req, res) => {
           });
           return res.end(content || '{}');
         }
-      } catch (e) {}
+      } catch (e) { }
       res.writeHead(200, {
         'Content-Type': 'application/json',
         'Access-Control-Allow-Origin': '*'
@@ -462,7 +462,7 @@ const server = http.createServer(async (req, res) => {
       if (fs.existsSync(metaPath)) {
         namesMap = JSON.parse(fs.readFileSync(metaPath, 'utf8') || '{}');
       }
-    } catch (e) {}
+    } catch (e) { }
 
     if (req.method === 'GET') {
       try {
@@ -500,14 +500,14 @@ const server = http.createServer(async (req, res) => {
         const nm = (parsed.name || '').trim();
         if (em && nm) {
           namesMap[em] = nm;
-          try { fs.writeFileSync(metaPath, JSON.stringify(namesMap, null, 2), 'utf8'); } catch (e) {}
+          try { fs.writeFileSync(metaPath, JSON.stringify(namesMap, null, 2), 'utf8'); } catch (e) { }
         }
         // Forward to Cloudflare Worker (best-effort)
         fetch(WORKER_TARGET + '/users', {
           method: 'POST',
           headers: { 'Origin': 'null', 'Content-Type': 'application/json' },
           body: JSON.stringify({ email: em })
-        }).catch(() => {});
+        }).catch(() => { });
 
         res.writeHead(200, {
           'Content-Type': 'application/json',
@@ -530,7 +530,7 @@ const server = http.createServer(async (req, res) => {
         // 1. Remove from local students_metadata.json
         if (em && namesMap[em]) {
           delete namesMap[em];
-          try { fs.writeFileSync(metaPath, JSON.stringify(namesMap, null, 2), 'utf8'); } catch (e) {}
+          try { fs.writeFileSync(metaPath, JSON.stringify(namesMap, null, 2), 'utf8'); } catch (e) { }
         }
 
         // 2. If targetWorkerId is not a Worker ID (usr_...) or missing, lookup by email from Worker
@@ -547,7 +547,7 @@ const server = http.createServer(async (req, res) => {
                 targetWorkerId = matched.id;
               }
             }
-          } catch (e) {}
+          } catch (e) { }
         }
 
         // 3. Delete from Worker /users
@@ -556,7 +556,7 @@ const server = http.createServer(async (req, res) => {
             method: 'DELETE',
             headers: { 'Origin': 'null', 'Content-Type': 'application/json' },
             body: JSON.stringify({ userId: targetWorkerId })
-          }).catch(() => {});
+          }).catch(() => { });
         }
 
         // 4. Delete from Worker /allowed-emails
@@ -565,7 +565,7 @@ const server = http.createServer(async (req, res) => {
             method: 'DELETE',
             headers: { 'Origin': 'null', 'Content-Type': 'application/json' },
             body: JSON.stringify({ email: em })
-          }).catch(() => {});
+          }).catch(() => { });
         }
 
         res.writeHead(200, {
@@ -632,6 +632,11 @@ const server = http.createServer(async (req, res) => {
       const aiRes = await fetch(targetUrl, fetchOptions);
       const data = await aiRes.arrayBuffer();
       clearTimeout(timer);
+
+      if (aiRes.status >= 400) {
+        const errText = Buffer.from(data).toString('utf8').slice(0, 400);
+        console.warn(`[AI Proxy] ${req.method} ${aiPathAndQuery} => HTTP ${aiRes.status}: ${errText}`);
+      }
 
       res.writeHead(aiRes.status, {
         'Content-Type': aiRes.headers.get('content-type') || 'application/json; charset=utf-8',
