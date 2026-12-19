@@ -1742,10 +1742,10 @@
       position: fixed;
       bottom: 132px;
       right: 24px;
-      width: 356px;
-      max-width: calc(100vw - 24px);
-      height: 470px;
-      max-height: calc(100vh - 155px);
+      width: 520px;
+      max-width: calc(100vw - 40px);
+      height: 600px;
+      max-height: calc(100vh - 150px);
       background: var(--bg-card, #ffffff);
       border: 1px solid var(--border, #cbd5e1);
       border-radius: 16px;
@@ -1799,13 +1799,20 @@
       background: var(--bg-main, #f8fafc);
     }
     .spider-ai-msg {
-      max-width: 88%;
-      padding: 9px 12px;
+      max-width: 90%;
+      padding: 10px 13px;
       border-radius: 12px;
-      font-size: 0.8rem;
-      line-height: 1.45;
+      font-size: 0.87rem;
+      line-height: 1.55;
       white-space: pre-wrap;
       word-break: break-word;
+    }
+    .spider-ai-msg code {
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 0.8rem;
+      background: rgba(15, 23, 42, 0.08);
+      padding: 1px 5px;
+      border-radius: 4px;
     }
     .spider-ai-msg.user {
       align-self: flex-end;
@@ -1890,6 +1897,12 @@
         bottom: 138px;
         right: 12px;
         width: calc(100vw - 24px);
+        height: 470px;
+        max-height: calc(100vh - 155px);
+      }
+      .spider-ai-msg {
+        font-size: 0.8rem;
+        line-height: 1.45;
       }
       .spider-ai-daily-card {
         left: 12px;
@@ -1953,6 +1966,17 @@
       return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
 
+    function _aiFormatMsg(str) {
+      let safe = _aiEsc(str);
+      // Render escaped <br> tags emitted by models as real line breaks
+      safe = safe.replace(/&lt;br\s*\/?&gt;/gi, '\n');
+      // Inline code, bold, and italic (safe because HTML was already escaped)
+      safe = safe.replace(/`([^`\n]+)`/g, '<code>$1</code>');
+      safe = safe.replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>');
+      safe = safe.replace(/\*([^*\n]+)\*/g, '<em>$1</em>');
+      return safe;
+    }
+
     function _updateSpiderAiQuotaUI(quota) {
       const bar = document.getElementById('spiderAiQuota');
       const input = document.getElementById('spiderAiInput');
@@ -1991,7 +2015,8 @@
       }
       box.innerHTML = msgs.map(m => {
         const cls = m.role === 'user' ? 'user' : 'assistant';
-        return `<div class="spider-ai-msg ${cls}">${_aiEsc(m.message)}</div>`;
+        const content = m.role === 'user' ? _aiEsc(m.message) : _aiFormatMsg(m.message);
+        return `<div class="spider-ai-msg ${cls}">${content}</div>`;
       }).join('');
       box.scrollTop = box.scrollHeight;
     }
@@ -2052,7 +2077,7 @@
 
         if (res && res.success) {
           if (box) {
-            box.insertAdjacentHTML('beforeend', `<div class="spider-ai-msg assistant">${_aiEsc(res.reply)}</div>`);
+            box.insertAdjacentHTML('beforeend', `<div class="spider-ai-msg assistant">${_aiFormatMsg(res.reply)}</div>`);
             box.scrollTop = box.scrollHeight;
           }
           if (res.quota) _updateSpiderAiQuotaUI(res.quota);
