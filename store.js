@@ -2033,9 +2033,11 @@ async function toggleWatchedDB(lectureId, userEmail) {
 
     if (existing) {
       await sbClient.from('watched').delete().eq('lecture_id', compositeKey);
+      setTimeout(() => { try { syncAiStudentProfile(null, true).catch(() => { }); } catch (e) { } }, 150);
       return false;
     } else {
       await sbClient.from('watched').insert({ lecture_id: compositeKey });
+      setTimeout(() => { try { syncAiStudentProfile({ id: lectureId }, true).catch(() => { }); } catch (e) { } }, 150);
       return true;
     }
   } catch (e) {
@@ -2090,6 +2092,7 @@ async function addWatched(lectureId, userEmail) {
   try {
     await sbClient.from('watched').upsert({ lecture_id: compositeKey }, { onConflict: 'lecture_id' });
   } catch (e) { }
+  setTimeout(() => { try { syncAiStudentProfile({ id: lectureId }, true).catch(() => { }); } catch (e) { } }, 150);
 }
 
 // --- Starred (Personalized per Student) ---
@@ -7590,8 +7593,217 @@ if (typeof window !== 'undefined') {
   window.initTheme = initTheme;
 }
 
+// ===== 🤖 NIMCET AI MENTOR CLIENT (Separate Cloudflare Worker + AI_DB) =====
+const AI_PROXY_BASE = '/api-local/ai';
+const AI_SYNC_SIG_KEY = 'sp_ai_last_sync_sig';
+let _aiSyncInFlight = null;
+
+function resolveAiStudentId(user) {
+  if (!user || typeof user !== 'object') return '';
+  const rawId = String(user.id || '').trim();
+  if (rawId && /^[a-zA-Z0-9._:@-]+$/.test(rawId) && rawId.length >= 2 && rawId.length <= 128) {
+    return rawId;
+  }
+  const email = String(user.email || '').trim().toLowerCase();
+  if (email && email.includes('@')) {
+    return 'stu_' + email.replace(/[^a-zA-Z0-9]/g, '_').slice(0, 100);
+  }
+  return '';
+}
+
+function buildAiProgressSnapshot(user, extraLecture = null) {
+  const email = String((user && user.email) || '').trim().toLowerCase();
+  const userId = resolveAiStudentId(user);
+  if (!userId) return null;
+
+  let watchedIds = [];
+  try {
+    watchedIds = JSON.parse(localStorage.getItem('cp_watched_ids_' + email) || '[]');
+    if (!Array.isArray(watchedIds)) watchedIds = [];
+  } catch (e) { watchedIds = []; }
+  const watchedSet = new Set(watchedIds.map(String));
+
+  // Strictly read already-cached subjects/chapters/lectures (0 extra DB calls!)
+  const subjects = (typeof getCachedSubjects === 'function') ? (getCachedSubjects() || []) : [];
+  const chapters = (typeof getCachedChapters === 'function') ? (getCachedChapters() || []) : [];
+  const lectures = (typeof getCachedLectures === 'function') ? (getCachedLectures() || []) : [];
+
+  const chapMap = new Map(chapters.map(c => [String(c.id), c]));
+  const subjMap = new Map(subjects.map(s => [String(s.id), s]));
+  const subjCounts = new Map();
+
+  for (const s of subjects) {
+    subjCounts.set(String(s.id), { name: s.name || 'Subject', watched: 0, total: 0 });
+  }
+
+  let matchedLecture = null;
+  const extraId = extraLecture && extraLecture.id ? String(extraLecture.id) : '';
+
+  for (const lec of lectures) {
+    const ch = chapMap.get(String(lec.chapter_id));
+    const sId = ch ? String(ch.subject_id || 'subj_math') : 'subj_math';
+    if (!subjCounts.has(sId)) {
+      const sObj = subjMap.get(sId);
+      subjCounts.set(sId, { name: (sObj && sObj.name) || 'Math', watched: 0, total: 0 });
+    }
+    const bucket = subjCounts.get(sId);
+    bucket.total++;
+    if (watchedSet.has(String(lec.id))) bucket.watched++;
+    if (extraId && String(lec.id) === extraId) matchedLecture = lec;
+  }
+
+  let lastLectureObj = null;
+  if (extraLecture && (extraLecture.title || matchedLecture)) {
+    const src = matchedLecture || extraLecture;
+    const ch = chapMap.get(String(src.chapter_id || extraLecture.chapter_id || ''));
+    const sObj = ch ? subjMap.get(String(ch.subject_id || '')) : null;
+    lastLectureObj = {
+      id: String(src.id || extraLecture.id || ''),
+      title: String(extraLecture.title || src.title || '').trim(),
+      chapter_name: String(extraLecture.chapter_name || (ch && ch.name) || '').trim(),
+      subject_name: String(extraLecture.subject_name || (sObj && sObj.name) || '').trim()
+    };
+  }
+
+  const subjectProgress = Array.from(subjCounts.values()).filter(b => b.total > 0 || b.watched > 0);
+  const totalLectures = lectures.length;
+  const totalWatched = totalLectures > 0
+    ? lectures.reduce((sum, l) => sum + (watchedSet.has(String(l.id)) ? 1 : 0), 0)
+    : watchedSet.size;
+
+  return {
+    user_id: userId,
+    email,
+    name: String((user && user.name) || (email ? email.split('@')[0] : 'Student')).trim(),
+    role: String((user && user.role) || 'student'),
+    total_watched: totalWatched,
+    total_lectures: totalLectures,
+    subject_progress: subjectProgress,
+    last_lecture: lastLectureObj
+  };
+}
+
+async function _aiApiFetch(path, options = {}) {
+  if (typeof window === 'undefined' || !window.location || !window.location.protocol.startsWith('http')) {
+    return { success: false, error: 'AI Mentor requires HTTP server proxy.' };
+  }
+  const res = await fetch(AI_PROXY_BASE + path, {
+    ...options,
+    headers: { 'Content-Type': 'application/json', ...(options.headers || {}) }
+  });
+  let data = null;
+  try { data = await res.json(); } catch (e) { }
+  if (!data) data = { success: false, error: `HTTP ${res.status}` };
+  data._status = res.status;
+  return data;
+}
+
+async function syncAiStudentProfile(extraLecture = null, force = false) {
+  const user = (typeof getCurrentUser === 'function') ? getCurrentUser() : null;
+  if (!user || !user.email) return { success: false, skipped: true };
+
+  const snapshot = buildAiProgressSnapshot(user, extraLecture);
+  if (!snapshot) return { success: false, skipped: true };
+
+  const sig = `${snapshot.user_id}|${snapshot.name}|${snapshot.total_watched}|${snapshot.total_lectures}|${snapshot.last_lecture ? snapshot.last_lecture.id : ''}`;
+  try {
+    const prev = JSON.parse(localStorage.getItem(AI_SYNC_SIG_KEY) || 'null');
+    if (!force && prev && prev.sig === sig && (Date.now() - (prev.ts || 0) < 12 * 60 * 60 * 1000)) {
+      return { success: true, skipped: true, user_id: snapshot.user_id };
+    }
+  } catch (e) { }
+
+  if (_aiSyncInFlight && !force) return _aiSyncInFlight;
+
+  const p = _aiApiFetch('/sync-profile', {
+    method: 'POST',
+    body: JSON.stringify(snapshot)
+  }).then(res => {
+    if (res && res.success) {
+      try {
+        localStorage.setItem(AI_SYNC_SIG_KEY, JSON.stringify({ sig, ts: Date.now() }));
+      } catch (e) { }
+    }
+    return res;
+  }).catch(err => ({ success: false, error: err.message }))
+    .finally(() => { if (_aiSyncInFlight === p) _aiSyncInFlight = null; });
+
+  _aiSyncInFlight = p;
+  return p;
+}
+
+async function getAiHistory() {
+  const user = (typeof getCurrentUser === 'function') ? getCurrentUser() : null;
+  const userId = resolveAiStudentId(user);
+  if (!userId) return { success: false, verified: false, error: 'Please log in first.' };
+
+  let res = await _aiApiFetch('/history?user_id=' + encodeURIComponent(userId));
+  if (res && res._status === 403) {
+    await syncAiStudentProfile(null, true);
+    res = await _aiApiFetch('/history?user_id=' + encodeURIComponent(userId));
+  }
+  return res;
+}
+
+async function sendAiChatMessage(message) {
+  const user = (typeof getCurrentUser === 'function') ? getCurrentUser() : null;
+  const userId = resolveAiStudentId(user);
+  if (!userId) return { success: false, verified: false, error: 'Please log in first.' };
+
+  const cleanMsg = String(message || '').trim();
+  if (!cleanMsg) return { success: false, error: 'Please type a message.' };
+
+  let res = await _aiApiFetch('/chat', {
+    method: 'POST',
+    body: JSON.stringify({ user_id: userId, message: cleanMsg })
+  });
+  if (res && res._status === 403) {
+    await syncAiStudentProfile(null, true);
+    res = await _aiApiFetch('/chat', {
+      method: 'POST',
+      body: JSON.stringify({ user_id: userId, message: cleanMsg })
+    });
+  }
+  return res;
+}
+
+async function getAiDailyPlan() {
+  const user = (typeof getCurrentUser === 'function') ? getCurrentUser() : null;
+  const userId = resolveAiStudentId(user);
+  if (!userId) return { success: false, verified: false, error: 'Please log in first.' };
+
+  let res = await _aiApiFetch('/daily-plan?user_id=' + encodeURIComponent(userId));
+  if (res && res._status === 403) {
+    await syncAiStudentProfile(null, true);
+    res = await _aiApiFetch('/daily-plan?user_id=' + encodeURIComponent(userId));
+  }
+  return res;
+}
+
+async function markAiDailyPlanSeen() {
+  const user = (typeof getCurrentUser === 'function') ? getCurrentUser() : null;
+  const userId = resolveAiStudentId(user);
+  if (!userId) return { success: false };
+  return _aiApiFetch('/daily-plan/seen', {
+    method: 'POST',
+    body: JSON.stringify({ user_id: userId })
+  }).catch(() => ({ success: false }));
+}
+
+async function clearAiChatHistory() {
+  const user = (typeof getCurrentUser === 'function') ? getCurrentUser() : null;
+  const userId = resolveAiStudentId(user);
+  if (!userId) return { success: false };
+  return _aiApiFetch('/clear', {
+    method: 'DELETE',
+    body: JSON.stringify({ user_id: userId })
+  }).catch(err => ({ success: false, error: err.message }));
+}
+
 // Export to window
 window.DB = {
+  // NIMCET AI Mentor (Separate AI Worker + AI_DB)
+  resolveAiStudentId, syncAiStudentProfile, getAiHistory, sendAiChatMessage, getAiDailyPlan, markAiDailyPlanSeen, clearAiChatHistory,
   syncAllWorkerDataToSupabase,
   getSubjects, addSubject, updateSubject, deleteSubject,
   getChapters, getAllChapters, addChapter, updateChapter, deleteChapter,

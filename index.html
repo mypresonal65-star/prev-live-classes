@@ -248,7 +248,7 @@
   </div>
 
 
-  <script src="store.js?v=3.2"></script>
+  <script src="store.js?v=3.3"></script>
   <script>
     // ===== AUTH GUARD & ZERO-TRUST SESSION CHECK =====
     (function authGuard() {
@@ -1704,6 +1704,437 @@
       <button class="btn btn-primary btn-sm" onclick="sendStudentMsg()" style="padding:0 14px;">Send</button>
     </div>
   </div>
+
+  <!-- 🤖 NIMCET AI Mentor Floating Button, Drawer & Daily Target Notification -->
+  <style>
+    .spider-ai-fab {
+      position: fixed;
+      bottom: 80px;
+      right: 24px;
+      height: 44px;
+      padding: 0 16px;
+      border-radius: 26px;
+      background: linear-gradient(135deg, #0f172a 0%, #0284c7 100%);
+      color: #fff;
+      border: 1.5px solid rgba(255, 255, 255, 0.35);
+      box-shadow: 0 8px 22px rgba(2, 132, 199, 0.4);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      z-index: 989;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .spider-ai-fab:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 26px rgba(2, 132, 199, 0.55);
+    }
+    .spider-ai-fab-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #22c55e;
+      box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.25);
+    }
+    .spider-ai-drawer {
+      position: fixed;
+      bottom: 132px;
+      right: 24px;
+      width: 356px;
+      max-width: calc(100vw - 24px);
+      height: 470px;
+      max-height: calc(100vh - 155px);
+      background: var(--bg-card, #ffffff);
+      border: 1px solid var(--border, #cbd5e1);
+      border-radius: 16px;
+      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.28);
+      display: none;
+      flex-direction: column;
+      overflow: hidden;
+      z-index: 1001;
+    }
+    .spider-ai-drawer.open {
+      display: flex;
+      animation: fadeIn 0.2s ease;
+    }
+    .spider-ai-head {
+      padding: 12px 14px;
+      background: linear-gradient(135deg, #0f172a 0%, #0369a1 100%);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .spider-ai-sub {
+      font-size: 0.7rem;
+      color: #bae6fd;
+      margin-top: 2px;
+    }
+    .spider-ai-quota {
+      padding: 7px 12px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      background: #f1f5f9;
+      color: #0f172a;
+      border-bottom: 1px solid var(--border, #e2e8f0);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .spider-ai-quota.locked {
+      background: #fef2f2;
+      color: #991b1b;
+    }
+    .spider-ai-msgs {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      background: var(--bg-main, #f8fafc);
+    }
+    .spider-ai-msg {
+      max-width: 88%;
+      padding: 9px 12px;
+      border-radius: 12px;
+      font-size: 0.8rem;
+      line-height: 1.45;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .spider-ai-msg.user {
+      align-self: flex-end;
+      background: #0284c7;
+      color: #fff;
+      border-bottom-right-radius: 4px;
+    }
+    .spider-ai-msg.assistant {
+      align-self: flex-start;
+      background: var(--bg-card, #ffffff);
+      color: var(--text-1, #0f172a);
+      border: 1px solid var(--border, #e2e8f0);
+      border-bottom-left-radius: 4px;
+    }
+    .spider-ai-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 6px 10px 4px;
+      background: var(--bg-card, #ffffff);
+      border-top: 1px solid var(--border, #e2e8f0);
+    }
+    .spider-ai-chip {
+      font-size: 0.69rem;
+      padding: 4px 8px;
+      border-radius: 999px;
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
+      color: #0f172a;
+      cursor: pointer;
+    }
+    .spider-ai-chip:hover { background: #e0f2fe; border-color: #0284c7; }
+    .spider-ai-foot {
+      padding: 9px 10px;
+      display: flex;
+      gap: 8px;
+      background: var(--bg-card, #ffffff);
+      border-top: 1px solid var(--border, #e2e8f0);
+    }
+    .spider-ai-input {
+      flex: 1;
+      height: 36px;
+      border-radius: 10px;
+      border: 1px solid var(--border, #cbd5e1);
+      padding: 0 11px;
+      font-size: 0.8rem;
+      background: var(--bg-main, #f8fafc);
+      color: var(--text-1, #0f172a);
+      outline: none;
+    }
+    .spider-ai-input:disabled { opacity: 0.6; cursor: not-allowed; }
+    .spider-ai-daily-card {
+      position: fixed;
+      left: 20px;
+      bottom: 20px;
+      width: 328px;
+      max-width: calc(100vw - 40px);
+      background: var(--bg-card, #ffffff);
+      border: 1px solid #0284c7;
+      border-radius: 14px;
+      box-shadow: 0 14px 36px rgba(15, 23, 42, 0.22);
+      padding: 13px 14px;
+      z-index: 995;
+      display: none;
+    }
+    .spider-ai-daily-card.show {
+      display: block;
+      animation: fadeIn 0.25s ease;
+    }
+    @media (max-width: 640px) {
+      .spider-ai-fab {
+        bottom: 80px;
+        right: 20px;
+        width: 50px;
+        height: 50px;
+        padding: 0;
+        border-radius: 50%;
+        justify-content: center;
+      }
+      .spider-ai-fab > span.spider-ai-fab-label { display: none; }
+      .spider-ai-drawer {
+        bottom: 138px;
+        right: 12px;
+        width: calc(100vw - 24px);
+      }
+      .spider-ai-daily-card {
+        left: 12px;
+        bottom: 80px;
+        max-width: calc(100vw - 88px);
+      }
+    }
+  </style>
+
+  <button class="spider-ai-fab" id="spiderAiFab" onclick="toggleSpiderAiDrawer()" title="NIMCET AI Mentor">
+    <span class="spider-ai-fab-dot"></span>
+    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a4 4 0 0 1 4 4v1h1a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3v-6a3 3 0 0 1 3-3h1V6a4 4 0 0 1 4-4z"/><circle cx="9" cy="13" r="1"/><circle cx="15" cy="13" r="1"/></svg>
+    <span class="spider-ai-fab-label">AI Mentor</span>
+  </button>
+
+  <div class="spider-ai-drawer" id="spiderAiDrawer" aria-label="NIMCET AI Mentor">
+    <div class="spider-ai-head">
+      <div>
+        <div style="font-size:0.88rem;font-weight:800;">🎯 Spider AI Mentor (NIMCET)</div>
+        <div class="spider-ai-sub" id="spiderAiSub">Verifying student ID...</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px;">
+        <button onclick="clearSpiderAiChat()" title="Clear chat history" style="background:rgba(255,255,255,0.14);border:none;color:#fff;font-size:0.68rem;padding:4px 8px;border-radius:6px;cursor:pointer;">Clear</button>
+        <button onclick="toggleSpiderAiDrawer()" title="Close" style="background:transparent;border:none;color:#fff;font-size:1rem;padding:2px 6px;cursor:pointer;">✕</button>
+      </div>
+    </div>
+    <div class="spider-ai-quota" id="spiderAiQuota">
+      <span>Daily Limit: Loading...</span>
+    </div>
+    <div class="spider-ai-msgs" id="spiderAiMsgs">
+      <div class="spider-ai-msg assistant">Namaste! Main aapka personal NIMCET AI Mentor hoon. Apni preparation, backlog ya study strategy pooch sakte hain.</div>
+    </div>
+    <div class="spider-ai-chips" id="spiderAiChips">
+      <button type="button" class="spider-ai-chip" onclick="quickAskSpiderAi('Mera backlog kitna hai aur kaise cover karun?')">Backlog Plan</button>
+      <button type="button" class="spider-ai-chip" onclick="quickAskSpiderAi('Aaj mujhe kaunsa lecture aur kitna padhna chahiye?')">Aaj Ka Target</button>
+      <button type="button" class="spider-ai-chip" onclick="quickAskSpiderAi('NIMCET Math revision strategy batao')">Math Strategy</button>
+    </div>
+    <div class="spider-ai-foot">
+      <input type="text" id="spiderAiInput" class="spider-ai-input" maxlength="1000" placeholder="NIMCET doubt ya strategy poochein..." onkeydown="if(event.key==='Enter')sendSpiderAiMsg()">
+      <button type="button" id="spiderAiSendBtn" class="btn btn-primary btn-sm" onclick="sendSpiderAiMsg()" style="padding:0 14px;">Send</button>
+    </div>
+  </div>
+
+  <div class="spider-ai-daily-card" id="spiderAiDailyCard">
+    <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:6px;">
+      <div style="font-size:0.84rem;font-weight:800;color:#0284c7;" id="spiderAiDailyHeadline">🎯 Aaj Ka NIMCET Target</div>
+      <span id="spiderAiDailyBacklog" style="font-size:0.68rem;font-weight:700;padding:2px 7px;border-radius:999px;background:#fef3c7;color:#92400e;white-space:nowrap;">Backlog</span>
+    </div>
+    <div id="spiderAiDailyText" style="font-size:0.78rem;line-height:1.45;color:var(--text-1,#1e293b);white-space:pre-wrap;margin-bottom:9px;"></div>
+    <div style="display:flex;gap:8px;">
+      <button type="button" class="btn btn-primary btn-sm" onclick="openAiFromDailyCard()" style="flex:1;font-size:0.74rem;padding:6px 8px;">Ask AI Strategy</button>
+      <button type="button" class="btn btn-secondary btn-sm" onclick="dismissSpiderAiDailyCard()" style="font-size:0.74rem;padding:6px 10px;">Got it</button>
+    </div>
+  </div>
+
+  <script>
+    let _spiderAiBusy = false;
+    let _spiderAiLocked = false;
+
+    function _aiEsc(str) {
+      return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function _updateSpiderAiQuotaUI(quota) {
+      const bar = document.getElementById('spiderAiQuota');
+      const input = document.getElementById('spiderAiInput');
+      const btn = document.getElementById('spiderAiSendBtn');
+      const chips = document.getElementById('spiderAiChips');
+      if (!bar || !quota) return;
+
+      _spiderAiLocked = !!quota.locked;
+      if (_spiderAiLocked) {
+        bar.classList.add('locked');
+        bar.innerHTML = `<span>🔒 Locked (${quota.used}/${quota.limit} used today)</span><span>Resets 12:00 AM IST</span>`;
+        if (input) {
+          input.disabled = true;
+          input.placeholder = 'Daily limit complete — unlocks 12:00 AM IST';
+        }
+        if (btn) btn.disabled = true;
+        if (chips) chips.style.display = 'none';
+      } else {
+        bar.classList.remove('locked');
+        bar.innerHTML = `<span>Daily Quota: ${quota.used}/${quota.limit} used</span><span>${quota.remaining} left</span>`;
+        if (input) {
+          input.disabled = false;
+          input.placeholder = 'NIMCET doubt ya strategy poochein...';
+        }
+        if (btn) btn.disabled = false;
+        if (chips) chips.style.display = 'flex';
+      }
+    }
+
+    function _renderSpiderAiMessages(msgs) {
+      const box = document.getElementById('spiderAiMsgs');
+      if (!box) return;
+      if (!Array.isArray(msgs) || msgs.length === 0) {
+        box.innerHTML = '<div class="spider-ai-msg assistant">Namaste! Main aapka personal NIMCET AI Mentor hoon. Apna backlog, daily target, ya revision strategy pooch sakte hain.</div>';
+        return;
+      }
+      box.innerHTML = msgs.map(m => {
+        const cls = m.role === 'user' ? 'user' : 'assistant';
+        return `<div class="spider-ai-msg ${cls}">${_aiEsc(m.message)}</div>`;
+      }).join('');
+      box.scrollTop = box.scrollHeight;
+    }
+
+    async function loadSpiderAiHistory() {
+      if (!window.DB || !DB.getAiHistory) return;
+      const sub = document.getElementById('spiderAiSub');
+      try {
+        const res = await DB.getAiHistory();
+        if (res && res.success) {
+          if (sub && res.student) {
+            sub.textContent = `✓ ${res.student.name} • Backlog: ${res.student.backlog} lec`;
+          }
+          _renderSpiderAiMessages(res.messages || []);
+          _updateSpiderAiQuotaUI(res.quota);
+        } else {
+          if (sub) sub.textContent = res?.error || 'AI service unavailable';
+        }
+      } catch (e) {
+        if (sub) sub.textContent = 'Connection error';
+      }
+    }
+
+    function toggleSpiderAiDrawer() {
+      const drawer = document.getElementById('spiderAiDrawer');
+      if (!drawer) return;
+      const willOpen = !drawer.classList.contains('open');
+      drawer.classList.toggle('open', willOpen);
+      if (willOpen) {
+        const doubtsDrawer = document.getElementById('studentChatDrawer');
+        if (doubtsDrawer) doubtsDrawer.classList.remove('open');
+        loadSpiderAiHistory();
+      }
+    }
+
+    async function sendSpiderAiMsg() {
+      if (_spiderAiBusy || _spiderAiLocked) return;
+      const input = document.getElementById('spiderAiInput');
+      const box = document.getElementById('spiderAiMsgs');
+      const btn = document.getElementById('spiderAiSendBtn');
+      const text = (input?.value || '').trim();
+      if (!text || !window.DB || !DB.sendAiChatMessage) return;
+
+      _spiderAiBusy = true;
+      if (input) input.value = '';
+      if (btn) btn.disabled = true;
+
+      if (box) {
+        box.insertAdjacentHTML('beforeend', `<div class="spider-ai-msg user">${_aiEsc(text)}</div>`);
+        box.insertAdjacentHTML('beforeend', `<div class="spider-ai-msg assistant" id="spiderAiTyping">Thinking...</div>`);
+        box.scrollTop = box.scrollHeight;
+      }
+
+      try {
+        const res = await DB.sendAiChatMessage(text);
+        const typing = document.getElementById('spiderAiTyping');
+        if (typing) typing.remove();
+
+        if (res && res.success) {
+          if (box) {
+            box.insertAdjacentHTML('beforeend', `<div class="spider-ai-msg assistant">${_aiEsc(res.reply)}</div>`);
+            box.scrollTop = box.scrollHeight;
+          }
+          if (res.quota) _updateSpiderAiQuotaUI(res.quota);
+        } else {
+          if (res && res.quota) _updateSpiderAiQuotaUI(res.quota);
+          if (box) {
+            box.insertAdjacentHTML('beforeend', `<div class="spider-ai-msg assistant">⚠️ ${_aiEsc(res?.error || 'Could not get reply.')}</div>`);
+            box.scrollTop = box.scrollHeight;
+          }
+        }
+      } catch (err) {
+        const typing = document.getElementById('spiderAiTyping');
+        if (typing) typing.remove();
+        if (box) {
+          box.insertAdjacentHTML('beforeend', `<div class="spider-ai-msg assistant">⚠️ Network error. Please try again.</div>`);
+          box.scrollTop = box.scrollHeight;
+        }
+      } finally {
+        _spiderAiBusy = false;
+        if (btn && !_spiderAiLocked) btn.disabled = false;
+      }
+    }
+
+    function quickAskSpiderAi(promptText) {
+      if (_spiderAiLocked || _spiderAiBusy) return;
+      const input = document.getElementById('spiderAiInput');
+      if (input) {
+        input.value = promptText;
+        sendSpiderAiMsg();
+      }
+    }
+
+    async function clearSpiderAiChat() {
+      if (!window.DB || !DB.clearAiChatHistory) return;
+      await DB.clearAiChatHistory();
+      _renderSpiderAiMessages([]);
+    }
+
+    function dismissSpiderAiDailyCard() {
+      const card = document.getElementById('spiderAiDailyCard');
+      if (card) card.classList.remove('show');
+      if (window.DB && DB.markAiDailyPlanSeen) DB.markAiDailyPlanSeen();
+    }
+
+    function openAiFromDailyCard() {
+      dismissSpiderAiDailyCard();
+      const drawer = document.getElementById('spiderAiDrawer');
+      if (drawer && !drawer.classList.contains('open')) toggleSpiderAiDrawer();
+    }
+
+    document.addEventListener('click', e => {
+      const drawer = document.getElementById('spiderAiDrawer');
+      const fab = document.getElementById('spiderAiFab');
+      if (drawer && drawer.classList.contains('open')) {
+        if (!drawer.contains(e.target) && (!fab || !fab.contains(e.target))) {
+          drawer.classList.remove('open');
+        }
+      }
+    });
+
+    // Silent Background Sync + Once-a-day Target Notification (0 logout, 0 main DB load)
+    setTimeout(async () => {
+      try {
+        if (!window.DB || !DB.getCurrentUser || !DB.syncAiStudentProfile) return;
+        const u = DB.getCurrentUser();
+        if (!u || !u.email) return;
+
+        await DB.syncAiStudentProfile(null, false);
+        const planRes = await DB.getAiDailyPlan();
+        if (planRes && planRes.success && planRes.plan && !planRes.plan.is_seen) {
+          const card = document.getElementById('spiderAiDailyCard');
+          const head = document.getElementById('spiderAiDailyHeadline');
+          const backlog = document.getElementById('spiderAiDailyBacklog');
+          const txt = document.getElementById('spiderAiDailyText');
+          if (head) head.textContent = '🎯 ' + (planRes.plan.headline || 'Aaj Ka NIMCET Target');
+          if (backlog) backlog.textContent = `Backlog: ${planRes.plan.backlog_count || 0} lec`;
+          if (txt) txt.textContent = planRes.plan.plan_text || '';
+          if (card) card.classList.add('show');
+        }
+      } catch (e) { }
+    }, 1800);
+  </script>
 
 </body>
 </html>

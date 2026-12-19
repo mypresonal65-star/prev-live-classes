@@ -7,6 +7,8 @@ const crypto = require('crypto');
 const PORT = process.env.PORT || 8085;
 const WORKER_TARGET = process.env.WORKER_TARGET || 'https://video-play-api.newstreamcp.workers.dev/api';
 const CLOUDFLARE_STREAM_WORKER = process.env.CLOUDFLARE_STREAM_WORKER || 'https://videpplayer.mypresonal65.workers.dev';
+const AI_WORKER_URL = (process.env.AI_WORKER_URL || 'https://videoportalai.mj5000500.workers.dev').replace(/\/+$/, '');
+const AI_SECRET = (process.env.AI_SECRET || '').trim();
 
 process.on('uncaughtException', (err) => {
   console.error('[Server] Uncaught Exception:', err?.message || err);
@@ -34,6 +36,8 @@ const MIME_TYPES = {
 
 const BLOCKED_FILES = new Set([
   'server.js',
+  'cloudflare_ai_worker.js',
+  'ai_d1_schema.sql',
   'sync_worker_to_supabase.js',
   'supabase_schema.sql',
   'package.json',
@@ -572,6 +576,76 @@ const server = http.createServer(async (req, res) => {
       } catch (err) {
         // Fallback to standard proxy below
       }
+    }
+  }
+
+  // ===== 🤖 NIMCET AI MENTOR SECURE PROXY (Separate Cloudflare Worker + AI_DB) =====
+  if (req.url.startsWith('/api-local/ai/')) {
+    if (req.method === 'OPTIONS') {
+      res.writeHead(204, {
+        'Access-Control-Allow-Origin': req.headers.origin || '*',
+        'Access-Control-Allow-Methods': 'GET, POST, DELETE, OPTIONS',
+        'Access-Control-Allow-Headers': 'Content-Type'
+      });
+      return res.end();
+    }
+
+    if (!AI_SECRET) {
+      res.writeHead(503, { 'Content-Type': 'application/json' });
+      return res.end(JSON.stringify({
+        success: false,
+        error: 'AI_SECRET is not configured on Render server environment.'
+      }));
+    }
+
+    const aiPathAndQuery = req.url.substring('/api-local'.length); // keeps /ai/...
+    const targetUrl = AI_WORKER_URL + aiPathAndQuery;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 20000);
+
+    try {
+      const bodyChunks = [];
+      let totalBytes = 0;
+      for await (const chunk of req) {
+        totalBytes += chunk.length;
+        if (totalBytes > 256 * 1024) {
+          clearTimeout(timer);
+          res.writeHead(413, { 'Content-Type': 'application/json' });
+          return res.end(JSON.stringify({ success: false, error: 'AI payload too large.' }));
+        }
+        bodyChunks.push(chunk);
+      }
+      const bodyBuffer = Buffer.concat(bodyChunks);
+
+      const fetchOptions = {
+        method: req.method,
+        headers: {
+          'Content-Type': req.headers['content-type'] || 'application/json',
+          'X-AI-Secret': AI_SECRET
+        },
+        signal: controller.signal
+      };
+      if (req.method !== 'GET' && req.method !== 'HEAD' && bodyBuffer.length > 0) {
+        fetchOptions.body = bodyBuffer;
+      }
+
+      const aiRes = await fetch(targetUrl, fetchOptions);
+      const data = await aiRes.arrayBuffer();
+      clearTimeout(timer);
+
+      res.writeHead(aiRes.status, {
+        'Content-Type': aiRes.headers.get('content-type') || 'application/json; charset=utf-8',
+        'Cache-Control': 'no-store'
+      });
+      return res.end(Buffer.from(data));
+    } catch (err) {
+      clearTimeout(timer);
+      const isTimeout = err && err.name === 'AbortError';
+      res.writeHead(isTimeout ? 504 : 502, { 'Content-Type': 'application/json' });
+      return res.end(JSON.stringify({
+        success: false,
+        error: isTimeout ? 'AI Mentor response timed out. Please try again.' : ('AI proxy error: ' + err.message)
+      }));
     }
   }
 

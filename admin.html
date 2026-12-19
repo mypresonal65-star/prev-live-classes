@@ -1,12 +1,14 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Admin console to manage subjects, chapters, streaming video lectures and live classes">
+  <meta name="description"
+    content="Admin console to manage subjects, chapters, streaming video lectures and live classes">
   <title>Admin Console — Study Portal</title>
   <script>
-    (function() {
+    (function () {
       const t = localStorage.getItem('sp_theme_pref') || 'light';
       document.documentElement.setAttribute('data-theme', t);
     })();
@@ -17,7 +19,7 @@
       var root = document.documentElement;
       var cur = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
       root.setAttribute('data-theme', cur);
-      try { localStorage.setItem('sp_theme_pref', cur); } catch(e) {}
+      try { localStorage.setItem('sp_theme_pref', cur); } catch (e) { }
       return cur;
     }
   </script>
@@ -25,14 +27,17 @@
     if (window.location.protocol === 'file:') {
       const page = window.location.pathname.split('/').pop() || 'admin.html';
       const targetUrl = 'http://localhost:8085/' + page + window.location.search + window.location.hash;
-      try { window.location.replace(targetUrl); } catch(e) { window.location.href = targetUrl; }
+      try { window.location.replace(targetUrl); } catch (e) { window.location.href = targetUrl; }
     }
   </script>
   <!-- Google Fonts: Plus Jakarta Sans, Outfit & JetBrains Mono -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Outfit:wght@500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚙</text></svg>">
+  <link
+    href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Outfit:wght@500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
+    rel="stylesheet">
+  <link rel="icon"
+    href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚙</text></svg>">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
   <style>
@@ -173,6 +178,7 @@
       padding: 0;
       margin: 0 2px;
     }
+
     .theme-toggle-btn:hover {
       border-color: var(--blue);
       background: var(--bg-hover);
@@ -180,7 +186,11 @@
       transform: translateY(-1px) scale(1.06);
       box-shadow: 0 4px 14px rgba(37, 99, 235, 0.25);
     }
-    .theme-toggle-btn:active { transform: scale(0.92); }
+
+    .theme-toggle-btn:active {
+      transform: scale(0.92);
+    }
+
     .theme-toggle-btn .theme-icon-sun,
     .theme-toggle-btn .theme-icon-moon {
       position: absolute;
@@ -190,17 +200,29 @@
       justify-content: center;
       transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.3s ease, color 0.2s ease;
     }
+
     html:not([data-theme="dark"]) .theme-toggle-btn .theme-icon-sun {
-      opacity: 0; transform: rotate(90deg) scale(0.3); pointer-events: none;
+      opacity: 0;
+      transform: rotate(90deg) scale(0.3);
+      pointer-events: none;
     }
+
     html:not([data-theme="dark"]) .theme-toggle-btn .theme-icon-moon {
-      opacity: 1; transform: rotate(0deg) scale(1); color: #475569;
+      opacity: 1;
+      transform: rotate(0deg) scale(1);
+      color: #475569;
     }
+
     html[data-theme="dark"] .theme-toggle-btn .theme-icon-moon {
-      opacity: 0; transform: rotate(-90deg) scale(0.3); pointer-events: none;
+      opacity: 0;
+      transform: rotate(-90deg) scale(0.3);
+      pointer-events: none;
     }
+
     html[data-theme="dark"] .theme-toggle-btn .theme-icon-sun {
-      opacity: 1; transform: rotate(0deg) scale(1); color: #fbbf24;
+      opacity: 1;
+      transform: rotate(0deg) scale(1);
+      color: #fbbf24;
       filter: drop-shadow(0 0 6px rgba(251, 191, 36, 0.5));
     }
 
@@ -223,12 +245,28 @@
       -webkit-font-smoothing: antialiased;
     }
 
-    ::-webkit-scrollbar { width: 6px; height: 6px; }
-    ::-webkit-scrollbar-track { background: transparent; }
-    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 99px; }
-    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
 
-    a { color: inherit; text-decoration: none; }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 99px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
 
     /* TOPBAR */
     .topbar {
@@ -268,6 +306,7 @@
       text-decoration: none;
       flex-shrink: 0;
     }
+
     .topbar-back:hover {
       background: #f1f5f9;
       color: var(--text-0);
@@ -292,7 +331,10 @@
       box-shadow: 0 2px 8px rgba(37, 99, 235, 0.25);
       flex-shrink: 0;
     }
-    .topbar-logo svg { color: #ffffff; }
+
+    .topbar-logo svg {
+      color: #ffffff;
+    }
 
     .topbar-name {
       font-family: 'Outfit', sans-serif;
@@ -333,10 +375,12 @@
       gap: 7px;
       transition: all var(--fast);
     }
+
     .topbar-link:hover {
       color: var(--text-0);
       background: var(--bg-hover);
     }
+
     .topbar-link.active {
       color: #dc2626;
       background: #fff1f2;
@@ -358,6 +402,7 @@
       cursor: pointer;
       transition: all var(--fast);
     }
+
     .topbar-lock-btn:hover {
       background: #dc2626;
       color: #ffffff;
@@ -421,9 +466,19 @@
       box-shadow: 0 0 10px rgba(16, 185, 129, 0.6);
       animation: pulseDot 2s infinite ease-in-out;
     }
+
     @keyframes pulseDot {
-      0%, 100% { opacity: 1; transform: scale(1); }
-      50% { opacity: 0.4; transform: scale(0.85); }
+
+      0%,
+      100% {
+        opacity: 1;
+        transform: scale(1);
+      }
+
+      50% {
+        opacity: 0.4;
+        transform: scale(0.85);
+      }
     }
 
     /* KPI STAT CARDS ROW (WITH ONLINE STUDENTS MONITOR) */
@@ -433,11 +488,17 @@
       gap: 12px;
       margin-bottom: 24px;
     }
+
     @media (max-width: 1280px) {
-      .admin-stats { grid-template-columns: repeat(4, 1fr); }
+      .admin-stats {
+        grid-template-columns: repeat(4, 1fr);
+      }
     }
+
     @media (max-width: 800px) {
-      .admin-stats { grid-template-columns: repeat(2, 1fr); }
+      .admin-stats {
+        grid-template-columns: repeat(2, 1fr);
+      }
     }
 
     .stat-card {
@@ -451,6 +512,7 @@
       transition: all var(--fast);
       box-shadow: var(--shadow-sm);
     }
+
     .stat-card:hover {
       border-color: var(--border-hover);
       box-shadow: var(--shadow-md);
@@ -469,11 +531,36 @@
       flex-shrink: 0;
       color: var(--text-2);
     }
-    .stat-icon.blue { background: #f8fafc; color: #2563eb; border-color: #e2e8f0; }
-    .stat-icon.violet { background: #fef2f2; color: #dc2626; border-color: #fecaca; }
-    .stat-icon.green { background: rgba(16, 185, 129, 0.12); color: #059669; border-color: rgba(16, 185, 129, 0.28); }
-    .stat-icon.amber { background: rgba(245, 158, 11, 0.12); color: #d97706; border-color: rgba(245, 158, 11, 0.28); }
-    .stat-icon.red { background: #fef2f2; color: #ef4444; border-color: #fecaca; }
+
+    .stat-icon.blue {
+      background: #f8fafc;
+      color: #2563eb;
+      border-color: #e2e8f0;
+    }
+
+    .stat-icon.violet {
+      background: #fef2f2;
+      color: #dc2626;
+      border-color: #fecaca;
+    }
+
+    .stat-icon.green {
+      background: rgba(16, 185, 129, 0.12);
+      color: #059669;
+      border-color: rgba(16, 185, 129, 0.28);
+    }
+
+    .stat-icon.amber {
+      background: rgba(245, 158, 11, 0.12);
+      color: #d97706;
+      border-color: rgba(245, 158, 11, 0.28);
+    }
+
+    .stat-icon.red {
+      background: #fef2f2;
+      color: #ef4444;
+      border-color: #fecaca;
+    }
 
     .stat-num {
       font-size: 1.45rem;
@@ -506,7 +593,10 @@
       scrollbar-width: none;
       box-shadow: var(--shadow-sm);
     }
-    .admin-mode-tabs::-webkit-scrollbar { display: none; }
+
+    .admin-mode-tabs::-webkit-scrollbar {
+      display: none;
+    }
 
     .admin-mode-tab {
       flex: 1;
@@ -525,10 +615,12 @@
       transition: all var(--fast);
       white-space: nowrap;
     }
+
     .admin-mode-tab:hover {
       color: var(--text-0);
       background: var(--bg-hover);
     }
+
     .admin-mode-tab.active {
       background: var(--gradient-fire);
       color: #ffffff;
@@ -543,8 +635,11 @@
       gap: 20px;
       align-items: start;
     }
+
     @media (max-width: 1024px) {
-      .admin-layout { grid-template-columns: 1fr; }
+      .admin-layout {
+        grid-template-columns: 1fr;
+      }
     }
 
     .admin-panel {
@@ -603,7 +698,9 @@
       letter-spacing: 0.05em;
     }
 
-    input:not([type="range"]), select, textarea {
+    input:not([type="range"]),
+    select,
+    textarea {
       font-family: inherit;
       color: var(--text-0);
       background: #ffffff;
@@ -617,13 +714,17 @@
       box-sizing: border-box;
       transition: all var(--fast);
     }
-    input:not([type="range"]):focus, select:focus, textarea:focus {
+
+    input:not([type="range"]):focus,
+    select:focus,
+    textarea:focus {
       border-color: #2563eb;
       background: #ffffff;
       box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.2);
     }
 
-    input[type="text"], select {
+    input[type="text"],
+    select {
       height: 40px;
     }
 
@@ -640,6 +741,7 @@
       gap: 8px;
       margin-bottom: 14px;
     }
+
     .inline-add input {
       flex: 1;
       height: 40px;
@@ -664,12 +766,16 @@
       box-shadow: 0 3px 10px rgba(239, 68, 68, 0.25);
       white-space: nowrap;
     }
+
     .btn:hover {
       background: var(--gradient-fire-hover);
       box-shadow: 0 4px 14px rgba(239, 68, 68, 0.35);
       transform: translateY(-1px);
     }
-    .btn:active { transform: translateY(0); }
+
+    .btn:active {
+      transform: translateY(0);
+    }
 
     .btn-outline {
       color: var(--text-1);
@@ -677,17 +783,34 @@
       border: 1.5px solid var(--border);
       box-shadow: var(--shadow-sm);
     }
+
     .btn-outline:hover {
       color: #dc2626;
       background: var(--bg-hover);
       border-color: var(--border-hover);
     }
 
-    .btn-red { background: linear-gradient(135deg, #ef4444, #dc2626); color: #fff; box-shadow: 0 3px 10px rgba(239, 68, 68, 0.3); }
-    .btn-red:hover { background: #b91c1c; box-shadow: 0 4px 14px rgba(239, 68, 68, 0.4); }
+    .btn-red {
+      background: linear-gradient(135deg, #ef4444, #dc2626);
+      color: #fff;
+      box-shadow: 0 3px 10px rgba(239, 68, 68, 0.3);
+    }
 
-    .btn-green { background: linear-gradient(135deg, #10b981, #059669); color: #fff; box-shadow: 0 3px 10px rgba(16, 185, 129, 0.3); }
-    .btn-green:hover { background: #047857; box-shadow: 0 4px 14px rgba(16, 185, 129, 0.4); }
+    .btn-red:hover {
+      background: #b91c1c;
+      box-shadow: 0 4px 14px rgba(239, 68, 68, 0.4);
+    }
+
+    .btn-green {
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: #fff;
+      box-shadow: 0 3px 10px rgba(16, 185, 129, 0.3);
+    }
+
+    .btn-green:hover {
+      background: #047857;
+      box-shadow: 0 4px 14px rgba(16, 185, 129, 0.4);
+    }
 
     .btn-sm {
       height: 34px;
@@ -702,6 +825,7 @@
       gap: 7px;
       margin-top: 10px;
     }
+
     .tag {
       font-size: 0.76rem;
       font-weight: 600;
@@ -715,10 +839,12 @@
       gap: 6px;
       transition: all var(--fast);
     }
+
     .tag:hover {
       background: #f1f5f9;
       border-color: #2563eb;
     }
+
     .tag-x {
       cursor: pointer;
       color: #2563eb;
@@ -727,7 +853,11 @@
       align-items: center;
       transition: color var(--fast);
     }
-    .tag-x:hover { color: #dc2626; }
+
+    .tag-x:hover {
+      color: #dc2626;
+    }
+
     .tag-edit {
       cursor: pointer;
       color: #0284c7;
@@ -737,7 +867,11 @@
       transition: color var(--fast);
       margin-left: 2px;
     }
-    .tag-edit:hover { color: #0369a1; }
+
+    .tag-edit:hover {
+      color: #0369a1;
+    }
+
     .tag-sync {
       cursor: pointer;
       color: #0284c7;
@@ -754,12 +888,14 @@
       user-select: none;
       line-height: 1.2;
     }
+
     .tag-sync:hover {
       background: #e0f2fe;
       color: #0369a1;
       border-color: #7dd3fc;
       transform: translateY(-0.5px);
     }
+
     .tag-sync .sync-icon {
       display: inline-flex;
       align-items: center;
@@ -768,6 +904,7 @@
       line-height: 1;
       transform-origin: center center;
     }
+
     .tag-sync.spinning {
       background: #e0f2fe;
       border-color: #38bdf8;
@@ -776,17 +913,25 @@
       animation: none !important;
       transform: none !important;
     }
+
     .tag-sync.spinning .sync-icon {
       animation: spinSync 0.75s linear infinite !important;
     }
+
     .spinning {
       animation: spinSync 0.75s linear infinite !important;
       display: inline-block;
       transform-origin: center center;
     }
+
     @keyframes spinSync {
-      from { transform: rotate(0deg); }
-      to { transform: rotate(360deg); }
+      from {
+        transform: rotate(0deg);
+      }
+
+      to {
+        transform: rotate(360deg);
+      }
     }
 
     /* SEGMENTED SWITCH / MODE SELECTOR TABS */
@@ -799,6 +944,7 @@
       border-radius: 12px;
       margin-bottom: 18px;
     }
+
     .segmented-switch .switch-btn {
       flex: 1;
       border: none;
@@ -816,10 +962,12 @@
       transition: all 0.18s ease;
       user-select: none;
     }
+
     .segmented-switch .switch-btn:hover:not(.active) {
       color: var(--text-0);
       background: var(--bg-hover);
     }
+
     .segmented-switch .switch-btn.active {
       background: var(--blue) !important;
       color: #ffffff !important;
@@ -841,6 +989,7 @@
       padding: 16px;
       animation: fadeIn 0.15s ease-out;
     }
+
     .admin-modal-box {
       background: #ffffff;
       border: 1.5px solid var(--border);
@@ -851,6 +1000,7 @@
       padding: 24px;
       position: relative;
     }
+
     .admin-modal-head {
       display: flex;
       align-items: center;
@@ -859,6 +1009,7 @@
       padding-bottom: 12px;
       border-bottom: 1.5px solid var(--border);
     }
+
     .admin-modal-title {
       font-family: 'Outfit', sans-serif;
       font-size: 1.15rem;
@@ -868,6 +1019,7 @@
       align-items: center;
       gap: 8px;
     }
+
     .admin-modal-close {
       background: transparent;
       border: none;
@@ -878,7 +1030,11 @@
       display: flex;
       align-items: center;
     }
-    .admin-modal-close:hover { color: var(--red); }
+
+    .admin-modal-close:hover {
+      color: var(--red);
+    }
+
     .admin-modal-actions {
       display: flex;
       justify-content: flex-end;
@@ -899,21 +1055,33 @@
       text-align: center;
       animation: confirmPopIn 0.18s cubic-bezier(0.16, 1, 0.3, 1) forwards;
     }
+
     .confirm-modal-box.danger-theme {
       border-color: #fecaca;
     }
+
     .confirm-modal-box.neutral-theme {
       border-color: #bfdbfe;
     }
+
     @keyframes confirmPopIn {
-      0% { opacity: 0; transform: scale(0.95) translateY(6px); }
-      100% { opacity: 1; transform: scale(1) translateY(0); }
+      0% {
+        opacity: 0;
+        transform: scale(0.95) translateY(6px);
+      }
+
+      100% {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+      }
     }
+
     .confirm-icon-wrapper {
       margin-bottom: 10px;
       display: flex;
       justify-content: center;
     }
+
     .confirm-icon-circle {
       width: 44px;
       height: 44px;
@@ -924,16 +1092,19 @@
       font-size: 20px;
       transition: all 0.2s ease;
     }
+
     .confirm-icon-circle.danger-glow {
       background: #fef2f2;
       border: 1px solid #e2e8f0;
       color: #ef4444;
     }
+
     .confirm-icon-circle.neutral-glow {
       background: #eff6ff;
       border: 1px solid #dbeafe;
       color: #2563eb;
     }
+
     .confirm-step-badge {
       display: inline-flex;
       align-items: center;
@@ -946,16 +1117,19 @@
       border-radius: 5px;
       margin-bottom: 8px;
     }
+
     .confirm-step-badge.step-1 {
       background: #f1f5f9;
       color: #475569;
       border: 1px solid #e2e8f0;
     }
+
     .confirm-step-badge.step-2 {
       background: #fef2f2;
       color: #dc2626;
       border: 1px solid #fecaca;
     }
+
     .confirm-modal-title {
       font-family: 'Outfit', sans-serif;
       font-size: 1.05rem;
@@ -965,12 +1139,14 @@
       margin: 0 0 3px;
       line-height: 1.25;
     }
+
     .confirm-modal-desc {
       font-size: 0.80rem;
       color: var(--text-3);
       line-height: 1.35;
       margin: 0 0 8px;
     }
+
     .confirm-item-card {
       background: #f8fafc;
       border: 1px solid #e2e8f0;
@@ -979,6 +1155,7 @@
       margin: 8px 0 10px;
       text-align: left;
     }
+
     .confirm-item-type {
       font-size: 0.60rem;
       font-weight: 700;
@@ -987,6 +1164,7 @@
       text-transform: uppercase;
       margin-bottom: 2px;
     }
+
     .confirm-item-name {
       font-family: 'Outfit', sans-serif;
       font-size: 0.88rem;
@@ -996,12 +1174,14 @@
       text-overflow: ellipsis;
       white-space: nowrap;
     }
+
     .confirm-item-details {
       display: flex;
       flex-wrap: wrap;
       gap: 5px;
       margin-top: 4px;
     }
+
     .confirm-item-pill {
       font-size: 0.68rem;
       font-weight: 600;
@@ -1011,6 +1191,7 @@
       padding: 1px 6px;
       border-radius: 4px;
     }
+
     .confirm-warning-box {
       background: #fff1f2;
       border: 1px solid #ffe4e6;
@@ -1025,24 +1206,29 @@
       text-align: left;
       line-height: 1.35;
     }
+
     .confirm-warning-box.neutral-box {
       background: #eff6ff;
       border-color: #dbeafe;
       color: #1e40af;
     }
+
     .confirm-warning-icon {
       font-size: 0.85rem;
       flex-shrink: 0;
     }
+
     .confirm-warning-text {
       flex: 1;
       font-weight: 500;
     }
+
     .confirm-modal-actions {
       display: flex;
       gap: 8px;
       justify-content: flex-end;
     }
+
     .confirm-modal-actions button {
       flex: 1;
       height: 35px;
@@ -1096,12 +1282,14 @@
       align-items: center;
       flex-shrink: 0;
     }
+
     .tbl-search svg {
       position: absolute;
       left: 10px;
       color: var(--text-4);
       pointer-events: none;
     }
+
     .tbl-search input {
       background: #ffffff;
       border: 1.5px solid #e2e8f0;
@@ -1115,9 +1303,11 @@
       transition: all var(--fast);
       box-sizing: border-box;
     }
+
     .tbl-search input:hover {
       border-color: #93c5fd;
     }
+
     .tbl-search input:focus {
       border-color: #2563eb;
       width: 180px;
@@ -1147,10 +1337,12 @@
       background-repeat: no-repeat;
       background-position: calc(100% - 10px) center;
     }
+
     .select-sm:hover {
       border-color: #2563eb;
       background-color: #fffaf5;
     }
+
     .select-sm:focus {
       border-color: #2563eb;
       box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.2);
@@ -1178,20 +1370,25 @@
         align-items: stretch;
         gap: 12px;
       }
+
       .tbl-head-title {
         width: 100%;
       }
+
       .tbl-tools {
         flex-wrap: wrap;
         width: 100%;
         justify-content: flex-start;
       }
+
       .tbl-search {
         flex: 1 1 140px;
       }
+
       .tbl-search input {
         width: 100% !important;
       }
+
       .select-sm {
         flex: 1 1 130px;
         max-width: none;
@@ -1228,8 +1425,14 @@
       color: var(--text-1);
       vertical-align: middle;
     }
-    .tbl tr:last-child td { border-bottom: none; }
-    .tbl tr:hover td { background: #fffaf5; }
+
+    .tbl tr:last-child td {
+      border-bottom: none;
+    }
+
+    .tbl tr:hover td {
+      background: #fffaf5;
+    }
 
     .order-badge {
       font-family: 'JetBrains Mono', monospace;
@@ -1253,11 +1456,13 @@
       gap: 4px;
       white-space: nowrap;
     }
+
     .badge-chap {
       background: #f8fafc;
       color: #475569;
       border: 1px solid #e2e8f0;
     }
+
     .badge-sub {
       background: #f8fafc;
       color: #2563eb;
@@ -1279,11 +1484,13 @@
       cursor: pointer;
       transition: all var(--fast);
     }
+
     .url-clip:hover {
       background: #f8fafc;
       color: #2563eb;
       border-color: #e2e8f0;
     }
+
     .url-text {
       overflow: hidden;
       text-overflow: ellipsis;
@@ -1310,16 +1517,19 @@
       transition: all var(--fast);
       box-shadow: var(--shadow-sm);
     }
+
     .btn-icon:hover {
       background: var(--bg-hover);
       color: var(--text-0);
       border-color: var(--border-hover);
     }
+
     .btn-icon.danger:hover {
       background: #fef2f2;
       color: #dc2626;
       border-color: #fecaca;
     }
+
     .btn-icon.primary:hover {
       background: #f8fafc;
       color: #2563eb;
@@ -1334,11 +1544,13 @@
       text-transform: uppercase;
       letter-spacing: 0.04em;
     }
+
     .role-badge.admin {
       background: #fef2f2;
       border: 1px solid #fecaca;
       color: #dc2626;
     }
+
     .role-badge.student {
       background: #f8fafc;
       border: 1px solid #e2e8f0;
@@ -1352,7 +1564,7 @@
       align-items: center;
       justify-content: center;
       padding: 32px 16px;
-      background: 
+      background:
         radial-gradient(circle at 15% 20%, rgba(239, 68, 68, 0.07) 0%, transparent 45%),
         radial-gradient(circle at 85% 80%, rgba(249, 115, 22, 0.08) 0%, transparent 45%),
         radial-gradient(circle at 50% 50%, rgba(255, 247, 237, 0.8) 0%, transparent 70%);
@@ -1419,6 +1631,7 @@
       text-align: center;
       margin-bottom: 24px;
     }
+
     .auth-header h2 {
       font-family: 'Outfit', sans-serif;
       font-size: 1.45rem;
@@ -1426,6 +1639,7 @@
       color: var(--text-0);
       margin-bottom: 6px;
     }
+
     .auth-header p {
       font-size: 0.82rem;
       color: var(--text-3);
@@ -1439,6 +1653,7 @@
       margin-bottom: 16px;
       width: 100%;
     }
+
     .auth-input-icon {
       position: absolute;
       left: 14px;
@@ -1451,6 +1666,7 @@
       justify-content: center;
       z-index: 2;
     }
+
     .auth-input {
       width: 100%;
       height: 48px;
@@ -1464,10 +1680,12 @@
       transition: all var(--fast);
       box-sizing: border-box;
     }
+
     .auth-input:focus {
       border-color: #2563eb;
       box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.2);
     }
+
     .auth-toggle-pwd {
       position: absolute;
       right: 14px;
@@ -1483,7 +1701,10 @@
       justify-content: center;
       z-index: 2;
     }
-    .auth-toggle-pwd:hover { color: var(--text-1); }
+
+    .auth-toggle-pwd:hover {
+      color: var(--text-1);
+    }
 
     .auth-error-banner {
       display: none;
@@ -1497,7 +1718,10 @@
       font-size: 0.78rem;
       margin-bottom: 14px;
     }
-    .auth-error-banner.show { display: flex; }
+
+    .auth-error-banner.show {
+      display: flex;
+    }
 
     /* TOAST */
     .toast-container {
@@ -1509,6 +1733,7 @@
       gap: 8px;
       z-index: 99999;
     }
+
     .toast {
       background: #ffffff;
       border: 1.5px solid var(--border);
@@ -1523,9 +1748,18 @@
       box-shadow: var(--shadow-lg);
       transition: all 0.2s ease;
     }
-    .toast.success { border-left: 4px solid var(--green); }
-    .toast.error { border-left: 4px solid var(--red); }
-    .toast.info { border-left: 4px solid var(--orange); }
+
+    .toast.success {
+      border-left: 4px solid var(--green);
+    }
+
+    .toast.error {
+      border-left: 4px solid var(--red);
+    }
+
+    .toast.info {
+      border-left: 4px solid var(--orange);
+    }
 
     /* =========================================================
        ATOMIC INSTANT THEME SWITCHING (0ms JITTER, 60FPS)
@@ -1546,24 +1780,38 @@
       border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
       box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5) !important;
     }
-    [data-theme="dark"] .topbar-name { color: #f8fafc !important; }
+
+    [data-theme="dark"] .topbar-name {
+      color: #f8fafc !important;
+    }
+
     [data-theme="dark"] .topbar-tag {
       background: #162032 !important;
       color: #94a3b8 !important;
       border-color: rgba(255, 255, 255, 0.1) !important;
     }
-    [data-theme="dark"] .topbar-link { color: #94a3b8 !important; }
-    [data-theme="dark"] .topbar-link:hover { color: #f8fafc !important; background: #162032 !important; }
+
+    [data-theme="dark"] .topbar-link {
+      color: #94a3b8 !important;
+    }
+
+    [data-theme="dark"] .topbar-link:hover {
+      color: #f8fafc !important;
+      background: #162032 !important;
+    }
+
     [data-theme="dark"] .topbar-link.active {
       color: #ffffff !important;
       background: #2563eb !important;
       border-color: #2563eb !important;
     }
+
     [data-theme="dark"] .topbar-back {
       background: #101623 !important;
       border-color: rgba(255, 255, 255, 0.1) !important;
       color: #94a3b8 !important;
     }
+
     [data-theme="dark"] .topbar-back:hover {
       background: #162032 !important;
       color: #f8fafc !important;
@@ -1576,6 +1824,7 @@
       border: 1.5px solid rgba(239, 68, 68, 0.3) !important;
       color: #f87171 !important;
     }
+
     [data-theme="dark"] .topbar-lock-btn:hover {
       background: #dc2626 !important;
       border-color: #dc2626 !important;
@@ -1589,13 +1838,16 @@
       border: 1.5px solid rgba(255, 255, 255, 0.08) !important;
       box-shadow: 0 4px 20px rgba(0, 0, 0, 0.45) !important;
     }
+
     [data-theme="dark"] .admin-mode-tab {
       color: #94a3b8 !important;
     }
+
     [data-theme="dark"] .admin-mode-tab:hover {
       color: #f8fafc !important;
       background: #162032 !important;
     }
+
     [data-theme="dark"] .admin-mode-tab.active {
       background: var(--gradient-fire) !important;
       color: #ffffff !important;
@@ -1609,6 +1861,7 @@
       color: #cbd5e1 !important;
       box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25) !important;
     }
+
     [data-theme="dark"] .status-pill-online,
     [data-theme="dark"] .online-pill,
     [data-theme="dark"] #adminOnlineBadge,
@@ -1617,50 +1870,60 @@
       border-color: rgba(16, 185, 129, 0.35) !important;
       color: #34d399 !important;
     }
+
     [data-theme="dark"] #cloudStatus {
       background: #141c2b !important;
       border-color: rgba(255, 255, 255, 0.1) !important;
       color: #94a3b8 !important;
     }
+
     [data-theme="dark"] .pill-pending,
     [data-theme="dark"] #badgePendingCount {
       background: rgba(234, 179, 8, 0.15) !important;
       border-color: rgba(234, 179, 8, 0.35) !important;
       color: #fbbf24 !important;
     }
+
     [data-theme="dark"] .pill-approved {
       background: rgba(16, 185, 129, 0.15) !important;
       border-color: rgba(16, 185, 129, 0.35) !important;
       color: #34d399 !important;
     }
+
     [data-theme="dark"] .pill-blocked {
       background: rgba(239, 68, 68, 0.15) !important;
       border-color: rgba(239, 68, 68, 0.35) !important;
       color: #f87171 !important;
     }
+
     [data-theme="dark"] .pill-bound {
       background: rgba(236, 72, 153, 0.15) !important;
       border-color: rgba(236, 72, 153, 0.35) !important;
       color: #f472b6 !important;
     }
+
     [data-theme="dark"] .pill-ready {
       background: rgba(16, 185, 129, 0.15) !important;
       border-color: rgba(16, 185, 129, 0.35) !important;
       color: #34d399 !important;
     }
+
     [data-theme="dark"] .offline-pill {
       background: #141c2b !important;
       border-color: rgba(255, 255, 255, 0.08) !important;
       color: #64748b !important;
     }
+
     [data-theme="dark"] .offline-pill .status-dot {
       background: #475569 !important;
     }
+
     [data-theme="dark"] .user-serial-badge {
       background: #141c2b !important;
       border-color: rgba(255, 255, 255, 0.1) !important;
       color: #94a3b8 !important;
     }
+
     [data-theme="dark"] .student-filter-toolbar {
       background: #101623 !important;
       border-color: rgba(255, 255, 255, 0.1) !important;
@@ -1673,9 +1936,18 @@
       border-color: rgba(255, 255, 255, 0.08) !important;
       box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4) !important;
     }
-    [data-theme="dark"] .card-title { color: #f8fafc !important; }
-    [data-theme="dark"] .card-desc { color: #94a3b8 !important; }
-    [data-theme="dark"] .card-head { border-color: rgba(255, 255, 255, 0.08) !important; }
+
+    [data-theme="dark"] .card-title {
+      color: #f8fafc !important;
+    }
+
+    [data-theme="dark"] .card-desc {
+      color: #94a3b8 !important;
+    }
+
+    [data-theme="dark"] .card-head {
+      border-color: rgba(255, 255, 255, 0.08) !important;
+    }
 
     /* Tables & Table Cards */
     [data-theme="dark"] .tbl-card {
@@ -1683,27 +1955,33 @@
       border-color: rgba(255, 255, 255, 0.08) !important;
       box-shadow: 0 4px 24px rgba(0, 0, 0, 0.45) !important;
     }
+
     [data-theme="dark"] .tbl-head {
       background: #121927 !important;
       border-bottom: 1.5px solid rgba(255, 255, 255, 0.08) !important;
     }
+
     [data-theme="dark"] .tbl-head-title {
       color: #f8fafc !important;
     }
+
     [data-theme="dark"] .tbl th {
       background: #0d131f !important;
       color: #94a3b8 !important;
       border-bottom: 1.5px solid rgba(255, 255, 255, 0.08) !important;
       letter-spacing: 0.06em;
     }
+
     [data-theme="dark"] .tbl td {
       border-bottom: 1px solid rgba(255, 255, 255, 0.06) !important;
       color: #cbd5e1 !important;
       background: transparent !important;
     }
+
     [data-theme="dark"] .tbl tr:hover td {
       background: rgba(59, 130, 246, 0.08) !important;
     }
+
     [data-theme="dark"] .tbl td strong {
       color: #f8fafc !important;
     }
@@ -1723,21 +2001,25 @@
       transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
       user-select: none;
     }
+
     .live-toggle-badge.is-live {
       border-color: #fca5a5;
       background: #fef2f2;
       color: #dc2626;
     }
+
     [data-theme="dark"] .live-toggle-badge {
       background: rgba(255, 255, 255, 0.05) !important;
       border-color: rgba(255, 255, 255, 0.12) !important;
       color: #94a3b8 !important;
     }
+
     [data-theme="dark"] .live-toggle-badge.is-live {
       background: rgba(239, 68, 68, 0.16) !important;
       border-color: rgba(239, 68, 68, 0.4) !important;
       color: #ef4444 !important;
     }
+
     [data-theme="dark"] .live-toggle-badge span {
       color: inherit !important;
     }
@@ -1748,14 +2030,17 @@
       border-color: rgba(255, 255, 255, 0.12) !important;
       color: #f8fafc !important;
     }
+
     [data-theme="dark"] .tbl-search input:hover {
       border-color: rgba(255, 255, 255, 0.22) !important;
     }
+
     [data-theme="dark"] .tbl-search input:focus {
       background: #182438 !important;
       border-color: #3b82f6 !important;
       box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.22) !important;
     }
+
     [data-theme="dark"] .select-sm {
       background-color: #162032 !important;
       border-color: rgba(255, 255, 255, 0.14) !important;
@@ -1765,6 +2050,7 @@
       background-position: calc(100% - 10px) center !important;
       background-size: 12px 12px !important;
     }
+
     [data-theme="dark"] .select-sm:hover {
       border-color: #3b82f6 !important;
       background-color: #182438 !important;
@@ -1772,6 +2058,7 @@
       background-position: calc(100% - 10px) center !important;
       background-size: 12px 12px !important;
     }
+
     [data-theme="dark"] .select-sm:focus {
       border-color: #3b82f6 !important;
       box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.22) !important;
@@ -1779,46 +2066,55 @@
       background-position: calc(100% - 10px) center !important;
       background-size: 12px 12px !important;
     }
+
     [data-theme="dark"] .order-badge {
       background: #162032 !important;
       border-color: rgba(255, 255, 255, 0.1) !important;
       color: #60a5fa !important;
     }
+
     [data-theme="dark"] .badge-sub {
       background: rgba(59, 130, 246, 0.14) !important;
       border-color: rgba(59, 130, 246, 0.35) !important;
       color: #60a5fa !important;
     }
+
     [data-theme="dark"] .badge-chap {
       background: rgba(255, 255, 255, 0.06) !important;
       border-color: rgba(255, 255, 255, 0.1) !important;
       color: #94a3b8 !important;
     }
+
     [data-theme="dark"] .url-clip {
       background: #162032 !important;
       border-color: rgba(255, 255, 255, 0.1) !important;
       color: #94a3b8 !important;
     }
+
     [data-theme="dark"] .url-clip:hover {
       background: #1c273e !important;
       border-color: #3b82f6 !important;
       color: #60a5fa !important;
     }
+
     [data-theme="dark"] .btn-icon {
       background: #162032 !important;
       border-color: rgba(255, 255, 255, 0.1) !important;
       color: #cbd5e1 !important;
     }
+
     [data-theme="dark"] .btn-icon:hover {
       background: #1e2b44 !important;
       border-color: rgba(255, 255, 255, 0.22) !important;
       color: #ffffff !important;
     }
+
     [data-theme="dark"] .btn-icon.primary:hover {
       background: rgba(59, 130, 246, 0.22) !important;
       border-color: #3b82f6 !important;
       color: #60a5fa !important;
     }
+
     [data-theme="dark"] .btn-icon.danger:hover {
       background: rgba(239, 68, 68, 0.22) !important;
       border-color: #ef4444 !important;
@@ -1833,11 +2129,13 @@
       border-color: rgba(255, 255, 255, 0.12) !important;
       color: #f8fafc !important;
     }
+
     [data-theme="dark"] select {
       background-repeat: no-repeat !important;
       background-position: calc(100% - 10px) center !important;
       background-size: 12px 12px !important;
     }
+
     [data-theme="dark"] input:not([type="checkbox"]):not([type="radio"]):focus,
     [data-theme="dark"] select:focus,
     [data-theme="dark"] textarea:focus {
@@ -1845,24 +2143,29 @@
       border-color: #3b82f6 !important;
       box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.22) !important;
     }
+
     [data-theme="dark"] .field label {
       color: #94a3b8 !important;
     }
+
     [data-theme="dark"] .btn-outline {
       background: #162032 !important;
       border-color: rgba(255, 255, 255, 0.12) !important;
       color: #cbd5e1 !important;
     }
+
     [data-theme="dark"] .btn-outline:hover {
       background: #1e2b44 !important;
       border-color: #3b82f6 !important;
       color: #ffffff !important;
     }
+
     [data-theme="dark"] .btn-edit-student {
       border-color: rgba(59, 130, 246, 0.35) !important;
       color: #60a5fa !important;
       background: rgba(59, 130, 246, 0.14) !important;
     }
+
     [data-theme="dark"] .btn-edit-student:hover {
       background: rgba(59, 130, 246, 0.25) !important;
       color: #ffffff !important;
@@ -1874,21 +2177,31 @@
       border-color: rgba(255, 255, 255, 0.1) !important;
       color: #cbd5e1 !important;
     }
+
     [data-theme="dark"] .tag:hover {
       background: #1e2b44 !important;
       border-color: #3b82f6 !important;
       color: #60a5fa !important;
     }
-    [data-theme="dark"] .tag-x { color: #60a5fa !important; }
-    [data-theme="dark"] .tag-x:hover { color: #f87171 !important; }
+
+    [data-theme="dark"] .tag-x {
+      color: #60a5fa !important;
+    }
+
+    [data-theme="dark"] .tag-x:hover {
+      color: #f87171 !important;
+    }
+
     [data-theme="dark"] .tag-sync {
       background: rgba(2, 132, 199, 0.18) !important;
       border-color: rgba(2, 132, 199, 0.35) !important;
       color: #38bdf8 !important;
     }
+
     [data-theme="dark"] .tag-sync:hover {
       background: rgba(2, 132, 199, 0.3) !important;
     }
+
     [data-theme="dark"] .tag-sync.spinning {
       background: rgba(56, 189, 248, 0.22) !important;
       border-color: rgba(56, 189, 248, 0.5) !important;
@@ -1902,13 +2215,16 @@
       background: #101623 !important;
       border-color: rgba(255, 255, 255, 0.1) !important;
     }
+
     [data-theme="dark"] .segmented-switch .switch-btn {
       color: #94a3b8 !important;
     }
+
     [data-theme="dark"] .segmented-switch .switch-btn:hover:not(.active) {
       color: #f8fafc !important;
       background: rgba(255, 255, 255, 0.06) !important;
     }
+
     [data-theme="dark"] .segmented-switch .switch-btn.active {
       background: #2563eb !important;
       color: #ffffff !important;
@@ -1919,37 +2235,50 @@
       background: #101623 !important;
       border-color: rgba(255, 255, 255, 0.08) !important;
     }
+
     [data-theme="dark"] .stat-card:hover {
       border-color: rgba(255, 255, 255, 0.18) !important;
       box-shadow: 0 4px 18px rgba(0, 0, 0, 0.5) !important;
     }
-    [data-theme="dark"] .stat-num { color: #f8fafc !important; }
-    [data-theme="dark"] .stat-label { color: #94a3b8 !important; }
+
+    [data-theme="dark"] .stat-num {
+      color: #f8fafc !important;
+    }
+
+    [data-theme="dark"] .stat-label {
+      color: #94a3b8 !important;
+    }
+
     [data-theme="dark"] .stat-icon {
       background: #162032 !important;
       border-color: rgba(255, 255, 255, 0.1) !important;
       color: #94a3b8 !important;
     }
+
     [data-theme="dark"] .stat-icon.blue {
       background: rgba(59, 130, 246, 0.15) !important;
       border-color: rgba(59, 130, 246, 0.35) !important;
       color: #60a5fa !important;
     }
+
     [data-theme="dark"] .stat-icon.violet {
       background: rgba(168, 85, 247, 0.15) !important;
       border-color: rgba(168, 85, 247, 0.35) !important;
       color: #c084fc !important;
     }
+
     [data-theme="dark"] .stat-icon.green {
       background: rgba(16, 185, 129, 0.15) !important;
       border-color: rgba(16, 185, 129, 0.35) !important;
       color: #34d399 !important;
     }
+
     [data-theme="dark"] .stat-icon.amber {
       background: rgba(245, 158, 11, 0.15) !important;
       border-color: rgba(245, 158, 11, 0.35) !important;
       color: #fbbf24 !important;
     }
+
     [data-theme="dark"] .stat-icon.red {
       background: rgba(239, 68, 68, 0.15) !important;
       border-color: rgba(239, 68, 68, 0.35) !important;
@@ -1962,73 +2291,94 @@
       border-color: rgba(255, 255, 255, 0.12) !important;
       box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7) !important;
     }
+
     [data-theme="dark"] .admin-modal-head {
       border-bottom: 1.5px solid rgba(255, 255, 255, 0.08) !important;
     }
-    [data-theme="dark"] .admin-modal-title { color: #f8fafc !important; }
+
+    [data-theme="dark"] .admin-modal-title {
+      color: #f8fafc !important;
+    }
+
     [data-theme="dark"] .confirm-modal-box {
       background: #101623 !important;
       border-color: rgba(255, 255, 255, 0.12) !important;
       box-shadow: 0 25px 60px rgba(0, 0, 0, 0.75) !important;
     }
+
     [data-theme="dark"] .confirm-modal-title,
     [data-theme="dark"] .confirm-item-name {
       color: #f8fafc !important;
     }
-    [data-theme="dark"] .confirm-modal-desc { color: #94a3b8 !important; }
+
+    [data-theme="dark"] .confirm-modal-desc {
+      color: #94a3b8 !important;
+    }
+
     [data-theme="dark"] .confirm-item-card {
       background: #141c2b !important;
       border-color: rgba(255, 255, 255, 0.08) !important;
     }
+
     [data-theme="dark"] .confirm-item-pill {
       background: #182438 !important;
       border-color: rgba(255, 255, 255, 0.12) !important;
       color: #cbd5e1 !important;
     }
+
     [data-theme="dark"] .confirm-warning-box {
       background: rgba(239, 68, 68, 0.14) !important;
       border-color: rgba(239, 68, 68, 0.3) !important;
       color: #f87171 !important;
     }
+
     [data-theme="dark"] .confirm-icon-circle.danger-glow {
       background: rgba(239, 68, 68, 0.16) !important;
       border-color: rgba(239, 68, 68, 0.35) !important;
       color: #ef4444 !important;
     }
+
     [data-theme="dark"] .confirm-icon-circle.neutral-glow {
       background: rgba(59, 130, 246, 0.16) !important;
       border-color: rgba(59, 130, 246, 0.35) !important;
       color: #60a5fa !important;
     }
+
     [data-theme="dark"] .confirm-step-badge.step-1 {
       background: #162032 !important;
       color: #94a3b8 !important;
       border-color: rgba(255, 255, 255, 0.1) !important;
     }
+
     [data-theme="dark"] .confirm-step-badge.step-2 {
       background: rgba(239, 68, 68, 0.18) !important;
       color: #f87171 !important;
       border-color: rgba(239, 68, 68, 0.35) !important;
     }
+
     [data-theme="dark"] #autoNumberPreviewBox {
       background: #141c2b !important;
       border-color: rgba(255, 255, 255, 0.2) !important;
       color: #f8fafc !important;
     }
+
     [data-theme="dark"] .preview-item-row {
       background: #141c2b !important;
       border: 1px solid rgba(255, 255, 255, 0.08) !important;
     }
+
     [data-theme="dark"] .btn-subtle-green {
       background: rgba(16, 185, 129, 0.15) !important;
       border-color: rgba(16, 185, 129, 0.35) !important;
       color: #34d399 !important;
     }
+
     [data-theme="dark"] .btn-subtle-amber {
       background: rgba(245, 158, 11, 0.15) !important;
       border-color: rgba(245, 158, 11, 0.35) !important;
       color: #fbbf24 !important;
     }
+
     [data-theme="dark"] .chk-select-all-label {
       background: #162032 !important;
       border-color: rgba(255, 255, 255, 0.12) !important;
@@ -2039,23 +2389,33 @@
     [data-theme="dark"] .admin-lock-screen {
       background: radial-gradient(circle at 50% 30%, #162032 0%, #0a0d14 70%) !important;
     }
+
     [data-theme="dark"] .auth-card {
       background: #101623 !important;
       border-color: rgba(255, 255, 255, 0.1) !important;
       box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7) !important;
     }
-    [data-theme="dark"] .auth-card h2 { color: #f8fafc !important; }
-    [data-theme="dark"] .auth-card p { color: #94a3b8 !important; }
+
+    [data-theme="dark"] .auth-card h2 {
+      color: #f8fafc !important;
+    }
+
+    [data-theme="dark"] .auth-card p {
+      color: #94a3b8 !important;
+    }
+
     [data-theme="dark"] .auth-input {
       background: #162032 !important;
       border-color: rgba(255, 255, 255, 0.12) !important;
       color: #f8fafc !important;
     }
+
     [data-theme="dark"] .auth-input:focus {
       background: #182438 !important;
       border-color: #3b82f6 !important;
       box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.22) !important;
     }
+
     [data-theme="dark"] .auth-badge {
       background: rgba(239, 68, 68, 0.15) !important;
       border-color: rgba(239, 68, 68, 0.3) !important;
@@ -2069,22 +2429,37 @@
       color: #f8fafc !important;
       box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65) !important;
     }
-    [data-theme="dark"] .toast.success { border-left: 4px solid #10b981 !important; }
-    [data-theme="dark"] .toast.error { border-left: 4px solid #ef4444 !important; }
-    [data-theme="dark"] .toast.info { border-left: 4px solid #3b82f6 !important; }
+
+    [data-theme="dark"] .toast.success {
+      border-left: 4px solid #10b981 !important;
+    }
+
+    [data-theme="dark"] .toast.error {
+      border-left: 4px solid #ef4444 !important;
+    }
+
+    [data-theme="dark"] .toast.info {
+      border-left: 4px solid #3b82f6 !important;
+    }
   </style>
 </head>
+
 <body>
 
   <!-- TOPBAR -->
   <nav class="topbar">
     <div class="topbar-left">
       <a href="index.html" class="topbar-back" title="Back to All Classes">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <path d="M19 12H5" />
+          <path d="M12 19l-7-7 7-7" />
+        </svg>
       </a>
       <a href="index.html" class="topbar-brand">
         <div class="topbar-logo">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M8 5v14l11-7z" />
+          </svg>
         </div>
         <span class="topbar-name">Study Portal</span>
         <span class="topbar-tag desktop-only">Admin</span>
@@ -2092,23 +2467,50 @@
     </div>
     <div class="topbar-nav">
       <a href="index.html" class="topbar-link">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+          <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+        </svg>
         <span>Classes</span>
       </a>
       <a href="admin.html" class="topbar-link active">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="3" />
+          <path
+            d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+        </svg>
         <span>Admin Console</span>
       </a>
-      <button class="theme-toggle-btn" onclick="toggleTheme()" aria-label="Toggle Dark Mode" title="Toggle Theme (Dark / Light)">
+      <button class="theme-toggle-btn" onclick="toggleTheme()" aria-label="Toggle Dark Mode"
+        title="Toggle Theme (Dark / Light)">
         <span class="theme-icon-sun">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="5" />
+            <line x1="12" y1="1" x2="12" y2="3" />
+            <line x1="12" y1="21" x2="12" y2="23" />
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64" />
+            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78" />
+            <line x1="1" y1="12" x2="3" y2="12" />
+            <line x1="21" y1="12" x2="23" y2="12" />
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36" />
+            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22" />
+          </svg>
         </span>
         <span class="theme-icon-moon">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+          </svg>
         </span>
       </button>
-      <button id="topbarLockBtn" class="topbar-lock-btn" onclick="handleLockConsole()" style="display: none;" title="Sign Out of Admin Console">
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+      <button id="topbarLockBtn" class="topbar-lock-btn" onclick="handleLockConsole()" style="display: none;"
+        title="Sign Out of Admin Console">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+          <polyline points="16 17 21 12 16 7" />
+          <line x1="21" y1="12" x2="9" y2="12" />
+        </svg>
         <span>Log Out</span>
       </button>
     </div>
@@ -2122,47 +2524,49 @@
       <div class="auth-icon-wrapper">
         <div class="auth-icon-ring">
           <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
-            <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+            <path d="M7 11V7a5 5 0 0 1 10 0v4" />
           </svg>
         </div>
         <div class="auth-badge">
-          <svg width="8" height="8" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="10"/></svg>
+          <svg width="8" height="8" viewBox="0 0 24 24" fill="currentColor">
+            <circle cx="12" cy="12" r="10" />
+          </svg>
           Restricted Access
         </div>
       </div>
 
       <div class="auth-header">
         <h2>Admin Console Locked</h2>
-        <p>Authorized Personnel Only. Enter your administrator password to access curriculum, students, and controls.</p>
+        <p>Authorized Personnel Only. Enter your administrator password to access curriculum, students, and controls.
+        </p>
       </div>
 
       <form class="auth-form" onsubmit="event.preventDefault(); handleAdminUnlock();">
         <div class="auth-input-group">
           <span class="auth-input-icon">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
-              <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+              <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+              <path d="M7 11V7a5 5 0 0 1 10 0v4" />
             </svg>
           </span>
-          <input 
-            type="password" 
-            id="adminPasswordInput" 
-            class="auth-input" 
-            placeholder="Enter administrator password" 
-            autocomplete="current-password"
-            autofocus
-          >
+          <input type="password" id="adminPasswordInput" class="auth-input" placeholder="Enter administrator password"
+            autocomplete="current-password" autofocus>
           <button type="button" class="auth-toggle-pwd" onclick="togglePasswordVisibility()" title="Toggle visibility">
-            <svg id="eyeIcon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
-              <circle cx="12" cy="12" r="3"/>
+            <svg id="eyeIcon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+              stroke-width="2">
+              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+              <circle cx="12" cy="12" r="3" />
             </svg>
           </button>
         </div>
 
         <div class="auth-error-banner" id="authErrorBanner">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10" />
+            <line x1="12" y1="8" x2="12" y2="12" />
+            <line x1="12" y1="16" x2="12.01" y2="16" />
+          </svg>
           <span id="authErrorText">Invalid password.</span>
         </div>
 
@@ -2171,7 +2575,8 @@
         </button>
 
         <div style="margin-top: 14px; text-align: center;">
-          <a href="login.html" style="font-size: 0.82rem; color: var(--text-3); text-decoration: none; font-weight: 600; display: inline-flex; align-items: center; gap: 4px;">
+          <a href="login.html"
+            style="font-size: 0.82rem; color: var(--text-3); text-decoration: none; font-weight: 600; display: inline-flex; align-items: center; gap: 4px;">
             <span>← Go to Student Portal Login</span>
           </a>
         </div>
@@ -2188,13 +2593,18 @@
     <div class="admin-header">
       <div class="admin-header-left">
         <h1>
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" style="color: var(--blue)"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+            style="color: var(--blue)">
+            <path d="M12 20h9" />
+            <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+          </svg>
           <span>Admin Console</span>
         </h1>
         <p>Curate and manage subjects, chapter modules, and streaming lecture URLs</p>
       </div>
       <div style="display:flex; align-items:center; gap:8px;">
-        <div class="status-pill status-pill-online" id="adminOnlineBadge" style="cursor:pointer;" onclick="filterStudents('online')" title="Click to view online students">
+        <div class="status-pill status-pill-online" id="adminOnlineBadge" style="cursor:pointer;"
+          onclick="filterStudents('online')" title="Click to view online students">
           <span class="status-dot" style="background:#22c55e; animation:greenPulseDot 1.5s infinite;"></span>
           <span><span id="topbarOnlineCount">0</span> Students Online</span>
         </div>
@@ -2208,19 +2618,33 @@
     <!-- MODE TABS -->
     <div class="admin-mode-tabs">
       <button class="admin-mode-tab active" id="tabModeLive" onclick="switchAdminMode('live')">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="2"/><path d="M16.24 7.76a6 6 0 0 1 0 8.49m-8.48-.01a6 6 0 0 1 0-8.49m11.31-2.82a10 10 0 0 1 0 14.14m-14.14 0a10 10 0 0 1 0-14.14"/></svg>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="2" />
+          <path
+            d="M16.24 7.76a6 6 0 0 1 0 8.49m-8.48-.01a6 6 0 0 1 0-8.49m11.31-2.82a10 10 0 0 1 0 14.14m-14.14 0a10 10 0 0 1 0-14.14" />
+        </svg>
         <span>Live Classes</span>
       </button>
       <button class="admin-mode-tab" id="tabModeCurriculum" onclick="switchAdminMode('curriculum')">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+          <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+        </svg>
         <span>Curriculum & Lectures</span>
       </button>
       <button class="admin-mode-tab" id="tabModeUsers" onclick="switchAdminMode('users')">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+          <circle cx="9" cy="7" r="4" />
+          <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+          <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+        </svg>
         <span>Student Access & Approvals</span>
       </button>
       <button class="admin-mode-tab" id="tabModeChat" onclick="switchAdminMode('chat')">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+        </svg>
         <span>Chat Monitor</span>
       </button>
     </div>
@@ -2238,14 +2662,18 @@
           <div class="card">
             <div class="card-head">
               <h3 class="card-title">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+                  <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+                </svg>
                 <span>Subjects</span>
               </h3>
             </div>
             <p class="card-desc">Group your curriculum into core subjects or categories.</p>
 
             <div class="inline-add">
-              <input type="text" id="newSubjectName" placeholder="e.g. Mathematics, Physics..." onkeydown="if(event.key==='Enter')handleAddSubject()">
+              <input type="text" id="newSubjectName" placeholder="e.g. Mathematics, Physics..."
+                onkeydown="if(event.key==='Enter')handleAddSubject()">
               <button class="btn" onclick="handleAddSubject()">+ Add</button>
             </div>
 
@@ -2282,11 +2710,17 @@
           <div class="card">
             <div class="card-head" style="display: flex; justify-content: space-between; align-items: center;">
               <h3 class="card-title">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
+                </svg>
                 <span>Chapters</span>
               </h3>
-              <button class="btn btn-secondary btn-sm" id="btnSyncAllPlaylists" onclick="handleSyncAllChapters()" title="Sync all chapters linked to YouTube playlists" style="padding: 4px 10px; font-size: 0.75rem; display: inline-flex; align-items: center; gap: 5px;">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
+              <button class="btn btn-secondary btn-sm" id="btnSyncAllPlaylists" onclick="handleSyncAllChapters()"
+                title="Sync all chapters linked to YouTube playlists"
+                style="padding: 4px 10px; font-size: 0.75rem; display: inline-flex; align-items: center; gap: 5px;">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                  <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67" />
+                </svg>
                 <span>Auto-Sync All</span>
               </button>
             </div>
@@ -2298,7 +2732,8 @@
             </div>
 
             <div class="inline-add">
-              <input type="text" id="newChapterName" placeholder="e.g. Trigonometry, Percentage..." onkeydown="if(event.key==='Enter')handleAddChapter()">
+              <input type="text" id="newChapterName" placeholder="e.g. Trigonometry, Percentage..."
+                onkeydown="if(event.key==='Enter')handleAddChapter()">
               <button class="btn" onclick="handleAddChapter()">+ Add</button>
             </div>
 
@@ -2315,15 +2750,18 @@
             <!-- Header & Mode Tabs -->
             <div class="card-head" style="flex-wrap: wrap; gap: 10px; margin-bottom: 12px;">
               <div style="display:flex; align-items:center; gap:8px;">
-                <h3 class="card-title" id="lectureFormMainTitle" style="margin:0; font-size:1.05rem; color:var(--text-0);">
+                <h3 class="card-title" id="lectureFormMainTitle"
+                  style="margin:0; font-size:1.05rem; color:var(--text-0);">
                   <span id="lectureFormTitle">Add & Import Lectures</span>
                 </h3>
-                <span class="status-pill status-pill-online" style="font-size:0.7rem; padding:2px 8px;" title="Google YouTube Data API Active (Private & Unlisted support)">
+                <span class="status-pill status-pill-online" style="font-size:0.7rem; padding:2px 8px;"
+                  title="Google YouTube Data API Active (Private & Unlisted support)">
                   <span class="status-dot" style="background:#22c55e;"></span> YouTube API Active
                 </span>
               </div>
               <div style="display: flex; gap: 6px;">
-                <button type="button" class="btn btn-outline btn-sm" id="btnCancelEdit" style="display: none;" onclick="cancelEditLecture()">Cancel Edit</button>
+                <button type="button" class="btn btn-outline btn-sm" id="btnCancelEdit" style="display: none;"
+                  onclick="cancelEditLecture()">Cancel Edit</button>
               </div>
             </div>
 
@@ -2352,8 +2790,10 @@
 
               <!-- Auto create chapter checkbox -->
               <div style="margin: 10px 0 14px; display:flex; align-items:center; gap:8px;">
-                <input type="checkbox" id="chkAutoCreateChapter" style="width:16px; height:16px; cursor:pointer;" onchange="toggleAutoChapterMode()">
-                <label for="chkAutoCreateChapter" style="margin:0; font-size:0.83rem; font-weight:700; color:var(--blue); cursor:pointer;">
+                <input type="checkbox" id="chkAutoCreateChapter" style="width:16px; height:16px; cursor:pointer;"
+                  onchange="toggleAutoChapterMode()">
+                <label for="chkAutoCreateChapter"
+                  style="margin:0; font-size:0.83rem; font-weight:700; color:var(--blue); cursor:pointer;">
                   ✨ Automatically create new chapter from playlist title
                 </label>
               </div>
@@ -2363,47 +2803,68 @@
                   <span>YouTube Playlist URL / Video Links</span>
                   <span style="font-size:0.72rem; color:var(--text-3); font-weight:500;">Playlist or video links</span>
                 </label>
-                <textarea id="bulkImportInput" rows="3" placeholder="https://www.youtube.com/playlist?list=PLxxxxxx&#10;or paste video links (one per line)"></textarea>
+                <textarea id="bulkImportInput" rows="3"
+                  placeholder="https://www.youtube.com/playlist?list=PLxxxxxx&#10;or paste video links (one per line)"></textarea>
               </div>
 
               <div style="display:flex; gap:10px;">
-                <button type="button" class="btn" id="btnAutoFetch" style="width: 100%; display:flex; align-items:center; justify-content:center; gap:8px;" onclick="handleAutoFetchLectures()">
+                <button type="button" class="btn" id="btnAutoFetch"
+                  style="width: 100%; display:flex; align-items:center; justify-content:center; gap:8px;"
+                  onclick="handleAutoFetchLectures()">
                   <span>🔍 Auto-Fetch & Preview All Lectures</span>
                 </button>
               </div>
 
               <!-- PREVIEW CONTAINER (Hidden until fetched) -->
-              <div id="bulkPreviewSection" style="display:none; margin-top:16px; border:1.5px solid #cbd5e1; border-radius:12px; padding:14px; background:#f8fafc;">
-                <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; flex-wrap:wrap; gap:8px;">
+              <div id="bulkPreviewSection"
+                style="display:none; margin-top:16px; border:1.5px solid #cbd5e1; border-radius:12px; padding:14px; background:#f8fafc;">
+                <div
+                  style="display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; flex-wrap:wrap; gap:8px;">
                   <div>
-                    <strong style="color:var(--text-0); font-size:0.92rem;">Found <span id="previewCountBadge" style="color:var(--blue); font-family:monospace; font-size:1.05rem;">0</span> Lectures</strong>
-                    <div id="previewPlaylistName" style="font-size:0.78rem; color:var(--text-3); margin-top:2px; font-weight:600;"></div>
+                    <strong style="color:var(--text-0); font-size:0.92rem;">Found <span id="previewCountBadge"
+                        style="color:var(--blue); font-family:monospace; font-size:1.05rem;">0</span> Lectures</strong>
+                    <div id="previewPlaylistName"
+                      style="font-size:0.78rem; color:var(--text-3); margin-top:2px; font-weight:600;"></div>
                   </div>
                   <div style="display:flex; align-items:center; flex-shrink:0;">
-                    <label class="chk-select-all-label" style="display:inline-flex; align-items:center; gap:6px; font-size:0.82rem; margin:0; cursor:pointer; font-weight:700; white-space:nowrap; user-select:none; border:1px solid var(--border); padding:5px 11px; border-radius:6px; box-shadow:0 1px 2px rgba(0,0,0,0.04);">
-                      <input type="checkbox" id="chkSelectAllPreview" checked onchange="toggleSelectAllPreview(this.checked)" style="width:15px; height:15px; cursor:pointer; accent-color:var(--blue, #2563eb); margin:0;">
+                    <label class="chk-select-all-label"
+                      style="display:inline-flex; align-items:center; gap:6px; font-size:0.82rem; margin:0; cursor:pointer; font-weight:700; white-space:nowrap; user-select:none; border:1px solid var(--border); padding:5px 11px; border-radius:6px; box-shadow:0 1px 2px rgba(0,0,0,0.04);">
+                      <input type="checkbox" id="chkSelectAllPreview" checked
+                        onchange="toggleSelectAllPreview(this.checked)"
+                        style="width:15px; height:15px; cursor:pointer; accent-color:var(--blue, #2563eb); margin:0;">
                       <span style="white-space:nowrap;">Select All</span>
                     </label>
                   </div>
                 </div>
 
-                <div id="previewItemsList" style="max-height:280px; overflow-y:auto; display:flex; flex-direction:column; gap:8px; padding-right:4px;">
+                <div id="previewItemsList"
+                  style="max-height:280px; overflow-y:auto; display:flex; flex-direction:column; gap:8px; padding-right:4px;">
                   <!-- Dynamically populated cards -->
                 </div>
 
-                <div style="margin-top:14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                <div
+                  style="margin-top:14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
                   <div style="display:flex; gap:8px; align-items:center;">
-                    <button type="button" class="btn btn-outline btn-sm btn-subtle-green" onclick="openPasteTitlesModal('preview')" style="font-size:0.78rem; padding:6px 12px; border-radius:6px; font-weight:700; display:inline-flex; align-items:center; gap:5px;" title="Paste real YouTube titles line by line">
+                    <button type="button" class="btn btn-outline btn-sm btn-subtle-green"
+                      onclick="openPasteTitlesModal('preview')"
+                      style="font-size:0.78rem; padding:6px 12px; border-radius:6px; font-weight:700; display:inline-flex; align-items:center; gap:5px;"
+                      title="Paste real YouTube titles line by line">
                       📋 Paste Real Titles
                     </button>
-                    <button type="button" class="btn btn-outline btn-sm btn-subtle-amber" onclick="quickAutoNumberTitles()" style="font-size:0.78rem; padding:6px 12px; border-radius:6px; font-weight:700; display:inline-flex; align-items:center; gap:5px;" title="Auto-number all lecture titles in sequential order">
+                    <button type="button" class="btn btn-outline btn-sm btn-subtle-amber"
+                      onclick="quickAutoNumberTitles()"
+                      style="font-size:0.78rem; padding:6px 12px; border-radius:6px; font-weight:700; display:inline-flex; align-items:center; gap:5px;"
+                      title="Auto-number all lecture titles in sequential order">
                       ⚡ Auto-Number Titles
                     </button>
                   </div>
                   <div style="display:flex; gap:8px;">
                     <button type="button" class="btn btn-outline btn-sm" onclick="clearPreviewSection()">Cancel</button>
-                    <button type="button" class="btn btn-sm" id="btnCommitBulk" style="background:#16a34a; border-color:#16a34a; color:#fff; font-weight:700;" onclick="handleCommitBulkImport()">
-                      <span id="btnCommitBulkText">🚀 Import Selected Lectures (<span id="commitCountText">0</span>)</span>
+                    <button type="button" class="btn btn-sm" id="btnCommitBulk"
+                      style="background:#16a34a; border-color:#16a34a; color:#fff; font-weight:700;"
+                      onclick="handleCommitBulkImport()">
+                      <span id="btnCommitBulkText">🚀 Import Selected Lectures (<span
+                          id="commitCountText">0</span>)</span>
                     </button>
                   </div>
                 </div>
@@ -2428,7 +2889,8 @@
 
                 <div class="field">
                   <label>Lecture Title</label>
-                  <input type="text" id="lectureTitle" placeholder="e.g. Permutations and Combination 01 [Basic To Advance]">
+                  <input type="text" id="lectureTitle"
+                    placeholder="e.g. Permutations and Combination 01 [Basic To Advance]">
                 </div>
 
                 <div class="field">
@@ -2436,7 +2898,8 @@
                     <span>Stream URL (.m3u8, YouTube, MP4)</span>
                     <span style="font-weight: 400; color: var(--text-4); text-transform: none;">HLS / YouTube</span>
                   </label>
-                  <textarea id="lectureUrl" rows="2" placeholder="https://vs.classplusapp.com/hls/.../720p20.m3u8 or https://www.youtube.com/watch?v=..."></textarea>
+                  <textarea id="lectureUrl" rows="2"
+                    placeholder="https://vs.classplusapp.com/hls/.../720p20.m3u8 or https://www.youtube.com/watch?v=..."></textarea>
                 </div>
 
                 <button type="submit" class="btn" id="btnSaveLecture">
@@ -2450,13 +2913,20 @@
           <div class="tbl-card">
             <div class="tbl-head">
               <div class="tbl-head-title">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <polygon points="23 7 16 12 23 17 23 7" />
+                  <rect x="1" y="5" width="15" height="14" rx="2" ry="2" />
+                </svg>
                 <span>Lectures</span>
-                <span class="status-pill" id="badgeLectureCount" style="padding: 2px 8px; font-size: 0.72rem;">0 Lectures</span>
+                <span class="status-pill" id="badgeLectureCount" style="padding: 2px 8px; font-size: 0.72rem;">0
+                  Lectures</span>
               </div>
               <div class="tbl-tools">
                 <div class="tbl-search">
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="11" cy="11" r="8" />
+                    <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                  </svg>
                   <input type="search" id="lectureSearchInput" placeholder="Search..." oninput="filterLecturesTable()">
                 </div>
                 <select id="filterSubjectSelect" class="select-sm" onchange="filterLecturesTable()">
@@ -2465,19 +2935,36 @@
                 <select id="filterChapterSelect" class="select-sm" onchange="filterLecturesTable()">
                   <option value="">All Chapters</option>
                 </select>
-                <button class="btn btn-secondary btn-sm" id="btnSyncFilteredChapter" onclick="handleSyncCurrentFilteredChapter()" style="display: none; padding: 4px 9px; font-size: 0.75rem; align-items: center; gap: 5px;" title="Sync this chapter with its linked YouTube playlist">
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
+                <button class="btn btn-secondary btn-sm" id="btnSyncFilteredChapter"
+                  onclick="handleSyncCurrentFilteredChapter()"
+                  style="display: none; padding: 4px 9px; font-size: 0.75rem; align-items: center; gap: 5px;"
+                  title="Sync this chapter with its linked YouTube playlist">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                    <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67" />
+                  </svg>
                   <span>Sync YouTube</span>
                 </button>
-                <button class="btn btn-outline btn-sm btn-subtle-blue" id="btnBulkRenameChapter" onclick="openPasteTitlesModal('chapter')" style="display: none; padding: 4px 9px; font-size: 0.75rem; align-items: center; gap: 5px; font-weight: 700;" title="Paste real YouTube titles for all lectures in this chapter">
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                <button class="btn btn-outline btn-sm btn-subtle-blue" id="btnBulkRenameChapter"
+                  onclick="openPasteTitlesModal('chapter')"
+                  style="display: none; padding: 4px 9px; font-size: 0.75rem; align-items: center; gap: 5px; font-weight: 700;"
+                  title="Paste real YouTube titles for all lectures in this chapter">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                    <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+                    <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
+                  </svg>
                   <span>📋 Set Real Titles</span>
                 </button>
-                <button class="btn btn-outline btn-sm btn-subtle-amber" id="btnAutoNumberChapter" onclick="openAutoNumberModal('chapter')" style="display: none; padding: 4px 9px; font-size: 0.75rem; align-items: center; gap: 5px; font-weight: 700;" title="Auto-number all lectures in this chapter sequentially">
+                <button class="btn btn-outline btn-sm btn-subtle-amber" id="btnAutoNumberChapter"
+                  onclick="openAutoNumberModal('chapter')"
+                  style="display: none; padding: 4px 9px; font-size: 0.75rem; align-items: center; gap: 5px; font-weight: 700;"
+                  title="Auto-number all lectures in this chapter sequentially">
                   <span>⚡ Auto-Number</span>
                 </button>
                 <button class="btn btn-outline btn-sm" onclick="clearLectureFilters()" title="Clear all filters">
-                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                  </svg>
                   <span>Clear</span>
                 </button>
               </div>
@@ -2496,7 +2983,8 @@
                 </thead>
                 <tbody id="lecturesTableBody">
                   <tr>
-                    <td colspan="5" style="text-align:center; padding:30px; color:var(--text-4);">Loading lectures...</td>
+                    <td colspan="5" style="text-align:center; padding:30px; color:var(--text-4);">Loading lectures...
+                    </td>
                   </tr>
                 </tbody>
               </table>
@@ -2521,7 +3009,8 @@
                 <span style="color:#ef4444;">🔴</span>
                 <span id="liveFormTitle">Add Live Class</span>
               </h3>
-              <button type="button" class="btn btn-outline btn-sm" id="btnCancelLiveEdit" style="display: none;" onclick="cancelEditLive()">Cancel</button>
+              <button type="button" class="btn btn-outline btn-sm" id="btnCancelLiveEdit" style="display: none;"
+                onclick="cancelEditLive()">Cancel</button>
             </div>
 
             <form id="liveStreamForm" onsubmit="event.preventDefault(); handleSaveLive();">
@@ -2558,20 +3047,26 @@
               </div>
 
               <div class="field" style="margin-top: 12px; margin-bottom: 12px;">
-                <label style="font-size:0.8rem; color:var(--text-3); font-weight:600;">Scheduled Class Time (Optional - Defaults to Current Time)</label>
+                <label style="font-size:0.8rem; color:var(--text-3); font-weight:600;">Scheduled Class Time (Optional -
+                  Defaults to Current Time)</label>
                 <input type="datetime-local" id="liveScheduledTimeInput" style="font-size:0.85rem;">
               </div>
 
               <div style="margin: 12px 0 14px;">
-                <label style="display:inline-flex; align-items:center; gap:8px; cursor:pointer; font-size:0.875rem; font-weight:600; color:var(--text-1);">
-                  <input type="checkbox" id="liveIsActiveCheckbox" style="width:16px; height:16px; accent-color:#ef4444; cursor:pointer;">
+                <label
+                  style="display:inline-flex; align-items:center; gap:8px; cursor:pointer; font-size:0.875rem; font-weight:600; color:var(--text-1);">
+                  <input type="checkbox" id="liveIsActiveCheckbox"
+                    style="width:16px; height:16px; accent-color:#ef4444; cursor:pointer;">
                   <span>🔴 Live Now (Active Stream)</span>
                 </label>
               </div>
 
-              <div style="margin: 0 0 16px; padding: 10px 12px; background: rgba(56, 189, 248, 0.08); border: 1px solid rgba(56, 189, 248, 0.25); border-radius: 8px;">
-                <label style="display:inline-flex; align-items:center; gap:8px; cursor:pointer; font-size:0.875rem; font-weight:600; color:#38bdf8;">
-                  <input type="checkbox" id="liveSendTelegramCheckbox" checked style="width:16px; height:16px; accent-color:#0284c7; cursor:pointer;">
+              <div
+                style="margin: 0 0 16px; padding: 10px 12px; background: rgba(56, 189, 248, 0.08); border: 1px solid rgba(56, 189, 248, 0.25); border-radius: 8px;">
+                <label
+                  style="display:inline-flex; align-items:center; gap:8px; cursor:pointer; font-size:0.875rem; font-weight:600; color:#38bdf8;">
+                  <input type="checkbox" id="liveSendTelegramCheckbox" checked
+                    style="width:16px; height:16px; accent-color:#0284c7; cursor:pointer;">
                   <span>📢 Send Alert to Telegram Group</span>
                 </label>
                 <div style="font-size:0.75rem; color:var(--text-3); margin-top:4px; padding-left:24px;">
@@ -2586,57 +3081,81 @@
           </div>
 
           <!-- Telegram Bot Integration Settings -->
-          <div class="card" style="margin-top: 18px; border: 1px solid rgba(14, 165, 233, 0.25); background: rgba(15, 23, 42, 0.65);">
-            <div class="card-head" style="margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between;">
+          <div class="card"
+            style="margin-top: 18px; border: 1px solid rgba(14, 165, 233, 0.25); background: rgba(15, 23, 42, 0.65);">
+            <div class="card-head"
+              style="margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between;">
               <h3 class="card-title" style="display: flex; align-items: center; gap: 8px; font-size: 0.95rem;">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <path d="m22 2-7 20-4-9-9-4Z" />
+                  <path d="M22 2 11 13" />
+                </svg>
                 <span>Telegram Bot Alert Settings</span>
               </h3>
-              <span id="tgStatusBadge" class="status-pill" style="font-size: 0.72rem; padding: 2px 8px; background: rgba(239, 68, 68, 0.15); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.3);">Not Configured</span>
+              <span id="tgStatusBadge" class="status-pill"
+                style="font-size: 0.72rem; padding: 2px 8px; background: rgba(239, 68, 68, 0.15); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.3);">Not
+                Configured</span>
             </div>
 
-              <p style="font-size: 0.8rem; color: var(--text-3); line-height: 1.45; margin-bottom: 14px;">
-              Live class add karne ya YouTube Auto-Sync me naye videos update hone par aapke Telegram group me automatically notification share ho jayega.
+            <p style="font-size: 0.8rem; color: var(--text-3); line-height: 1.45; margin-bottom: 14px;">
+              Live class add karne ya YouTube Auto-Sync me naye videos update hone par aapke Telegram group me
+              automatically notification share ho jayega.
             </p>
 
             <form id="telegramSettingsForm" onsubmit="event.preventDefault(); handleSaveTelegramSettings();">
               <div class="field">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
                   <label style="margin: 0; font-size: 0.8rem; font-weight: 600;">Telegram Bot Token</label>
-                  <a href="javascript:void(0)" onclick="openTelegramHelp()" style="font-size: 0.75rem; color: #38bdf8; text-decoration: none;">Kaise banayein? ❓</a>
+                  <a href="javascript:void(0)" onclick="openTelegramHelp()"
+                    style="font-size: 0.75rem; color: #38bdf8; text-decoration: none;">Kaise banayein? ❓</a>
                 </div>
-                <input type="text" id="tgBotTokenInput" placeholder="e.g. 7123456789:AAHk1_xyz..." autocomplete="off" style="font-size: 0.85rem;">
-                <div style="font-size: 0.72rem; color: var(--text-4); margin-top: 4px;">Telegram par <b>@BotFather</b> se bot banayein aur token paste karein.</div>
+                <input type="text" id="tgBotTokenInput" placeholder="e.g. 7123456789:AAHk1_xyz..." autocomplete="off"
+                  style="font-size: 0.85rem;">
+                <div style="font-size: 0.72rem; color: var(--text-4); margin-top: 4px;">Telegram par <b>@BotFather</b>
+                  se bot banayein aur token paste karein.</div>
               </div>
 
               <div class="field">
                 <label style="font-size: 0.8rem; font-weight: 600;">Telegram Group Chat ID</label>
-                <input type="text" id="tgChatIdInput" placeholder="e.g. -1001234567890 ya @groupusername" autocomplete="off" style="font-size: 0.85rem;">
-                <div style="font-size: 0.72rem; color: var(--text-4); margin-top: 4px;">Group me bot ko add karke <b>Admin</b> banayein. Group ID <code>-100...</code> se shuru hoti hai.</div>
+                <input type="text" id="tgChatIdInput" placeholder="e.g. -1001234567890 ya @groupusername"
+                  autocomplete="off" style="font-size: 0.85rem;">
+                <div style="font-size: 0.72rem; color: var(--text-4); margin-top: 4px;">Group me bot ko add karke
+                  <b>Admin</b> banayein. Group ID <code>-100...</code> se shuru hoti hai.</div>
               </div>
 
               <div class="field">
-                <label style="font-size: 0.8rem; font-weight: 600; display:flex; justify-content:space-between; align-items:center;">
+                <label
+                  style="font-size: 0.8rem; font-weight: 600; display:flex; justify-content:space-between; align-items:center;">
                   <span>Telegram Topic ID / Thread ID (Optional)</span>
                   <span style="font-size:0.7rem; color:#38bdf8; font-weight:400;">Specific topic ke liye</span>
                 </label>
-                <input type="text" id="tgTopicIdInput" placeholder="e.g. 42 (Khali chhod dein agar General topic me bhejna ho)" autocomplete="off" style="font-size: 0.85rem;">
-                <div style="font-size: 0.72rem; color: var(--text-4); margin-top: 4px;">Topic par right-click karke <b>Copy Link</b> karein (link ka aakhiri number Topic ID hai).</div>
+                <input type="text" id="tgTopicIdInput"
+                  placeholder="e.g. 42 (Khali chhod dein agar General topic me bhejna ho)" autocomplete="off"
+                  style="font-size: 0.85rem;">
+                <div style="font-size: 0.72rem; color: var(--text-4); margin-top: 4px;">Topic par right-click karke
+                  <b>Copy Link</b> karein (link ka aakhiri number Topic ID hai).</div>
               </div>
 
               <div class="field">
                 <label style="font-size: 0.8rem; font-weight: 600;">Student Portal / Website Link (Optional)</label>
-                <input type="text" id="tgPortalUrlInput" placeholder="e.g. https://spiderclasses.com ya http://localhost:8085" style="font-size: 0.85rem;">
-                <div style="font-size: 0.72rem; color: var(--text-4); margin-top: 4px;">Students ke liye Telegram message me direct join button ka link.</div>
+                <input type="text" id="tgPortalUrlInput"
+                  placeholder="e.g. https://spiderclasses.com ya http://localhost:8085" style="font-size: 0.85rem;">
+                <div style="font-size: 0.72rem; color: var(--text-4); margin-top: 4px;">Students ke liye Telegram
+                  message me direct join button ka link.</div>
               </div>
 
               <div style="margin: 10px 0 16px; display: flex; flex-direction: column; gap: 8px;">
-                <label style="display:inline-flex; align-items:center; gap:8px; cursor:pointer; font-size:0.82rem; font-weight:600; color:var(--text-1);">
-                  <input type="checkbox" id="tgAutoEnabledCheckbox" checked style="width:16px; height:16px; accent-color:#0284c7; cursor:pointer;">
+                <label
+                  style="display:inline-flex; align-items:center; gap:8px; cursor:pointer; font-size:0.82rem; font-weight:600; color:var(--text-1);">
+                  <input type="checkbox" id="tgAutoEnabledCheckbox" checked
+                    style="width:16px; height:16px; accent-color:#0284c7; cursor:pointer;">
                   <span>Enable automatic Telegram notifications (Live Classes)</span>
                 </label>
-                <label style="display:inline-flex; align-items:center; gap:8px; cursor:pointer; font-size:0.82rem; font-weight:600; color:var(--text-1);">
-                  <input type="checkbox" id="tgAutoSyncCheckbox" checked style="width:16px; height:16px; accent-color:#0284c7; cursor:pointer;">
+                <label
+                  style="display:inline-flex; align-items:center; gap:8px; cursor:pointer; font-size:0.82rem; font-weight:600; color:var(--text-1);">
+                  <input type="checkbox" id="tgAutoSyncCheckbox" checked
+                    style="width:16px; height:16px; accent-color:#0284c7; cursor:pointer;">
                   <span>Send Telegram alert when YouTube Auto-Sync adds new videos</span>
                 </label>
               </div>
@@ -2645,55 +3164,66 @@
                 <button type="submit" class="btn btn-primary" id="btnSaveTgConfig" style="width: 100%;">
                   <span>Save Settings</span>
                 </button>
-                <button type="button" class="btn btn-outline" id="btnTestTgAlert" onclick="handleTestTelegramAlert()" style="width: 100%; border-color: rgba(56, 189, 248, 0.4); color: #38bdf8;">
+                <button type="button" class="btn btn-outline" id="btnTestTgAlert" onclick="handleTestTelegramAlert()"
+                  style="width: 100%; border-color: rgba(56, 189, 248, 0.4); color: #38bdf8;">
                   <span>⚡ Test Message</span>
                 </button>
               </div>
             </form>
 
-            <div id="tgHelpBox" style="display: none; margin-top: 14px; padding: 12px; background: rgba(0,0,0,0.3); border: 1px dashed rgba(56, 189, 248, 0.3); border-radius: 8px; font-size: 0.78rem; color: var(--text-3); line-height: 1.6;">
-              <b style="color: #38bdf8; display: block; margin-bottom: 6px;">Telegram Bot Setup Karne Ka Aasan Tarika:</b>
+            <div id="tgHelpBox"
+              style="display: none; margin-top: 14px; padding: 12px; background: rgba(0,0,0,0.3); border: 1px dashed rgba(56, 189, 248, 0.3); border-radius: 8px; font-size: 0.78rem; color: var(--text-3); line-height: 1.6;">
+              <b style="color: #38bdf8; display: block; margin-bottom: 6px;">Telegram Bot Setup Karne Ka Aasan
+                Tarika:</b>
               1. Telegram app me search karein <b>@BotFather</b> aur <code>/newbot</code> command send karein.<br>
-              2. Bot ka name aur username choose karein. BotFather aapko ek <b>HTTP API Token</b> dega, use yahan <b>Bot Token</b> me paste karein.<br>
+              2. Bot ka name aur username choose karein. BotFather aapko ek <b>HTTP API Token</b> dega, use yahan <b>Bot
+                Token</b> me paste karein.<br>
               3. Apne Telegram Study Group me iss bot ko <b>Add karein</b> aur use group ka <b>Admin</b> bana dein.<br>
-              4. Group ka Chat ID nikalne ke liye <b>@RawDataBot</b> ko apne group me temporarily add karein. Wo group ki chat ID dikha dega (jaise <code>-1002345678901</code>). ID copy karne ke baad RawDataBot ko remove kar sakte hain.<br>
-              5. <b>Specific Topic me message bhejne ke liye:</b> Jis Topic (jaise 'Live Classes') me message bhejna chahte hain, us topic par right-click / long-press karke <b>'Copy Link'</b> karein. Link aisi dikhegi: <code>https://t.me/c/1234567890/<b>42</b></code>. Link ka aakhiri number (jaise <code>42</code>) aapka <b>Topic ID</b> hai! Use yahan Topic ID field me daal dein.<br>
-              6. Token aur Chat ID daal kar <b>⚡ Test Message</b> par click karein. Group me test message aate hi <b>Save Settings</b> dabayein!
-            </div>
-          </div>
-          </div>
-        </div>
-
-        <!-- Live Streams Table -->
-        <div class="admin-panel">
-          <div class="tbl-card">
-            <div class="tbl-head">
-              <div class="tbl-head-title">
-                <span style="color:#ef4444;">🔴</span>
-                <span>Active & Scheduled Live Streams</span>
-              </div>
-            </div>
-            <div class="tbl-wrap">
-              <table class="tbl">
-                <thead>
-                  <tr>
-                    <th style="text-align:center; width:110px;">LIVE NOW?</th>
-                    <th>TITLE</th>
-                    <th>PLATFORM</th>
-                    <th>STREAM URL</th>
-                    <th style="text-align: right;">ACTIONS</th>
-                  </tr>
-                </thead>
-                <tbody id="liveTableBody">
-                  <tr>
-                    <td colspan="5" style="text-align:center; padding:30px; color:var(--text-4);">Loading live classes...</td>
-                  </tr>
-                </tbody>
-              </table>
+              4. Group ka Chat ID nikalne ke liye <b>@RawDataBot</b> ko apne group me temporarily add karein. Wo group
+              ki chat ID dikha dega (jaise <code>-1002345678901</code>). ID copy karne ke baad RawDataBot ko remove kar
+              sakte hain.<br>
+              5. <b>Specific Topic me message bhejne ke liye:</b> Jis Topic (jaise 'Live Classes') me message bhejna
+              chahte hain, us topic par right-click / long-press karke <b>'Copy Link'</b> karein. Link aisi dikhegi:
+              <code>https://t.me/c/1234567890/<b>42</b></code>. Link ka aakhiri number (jaise <code>42</code>) aapka
+              <b>Topic ID</b> hai! Use yahan Topic ID field me daal dein.<br>
+              6. Token aur Chat ID daal kar <b>⚡ Test Message</b> par click karein. Group me test message aate hi
+              <b>Save Settings</b> dabayein!
             </div>
           </div>
         </div>
       </div>
+
+      <!-- Live Streams Table -->
+      <div class="admin-panel">
+        <div class="tbl-card">
+          <div class="tbl-head">
+            <div class="tbl-head-title">
+              <span style="color:#ef4444;">🔴</span>
+              <span>Active & Scheduled Live Streams</span>
+            </div>
+          </div>
+          <div class="tbl-wrap">
+            <table class="tbl">
+              <thead>
+                <tr>
+                  <th style="text-align:center; width:110px;">LIVE NOW?</th>
+                  <th>TITLE</th>
+                  <th>PLATFORM</th>
+                  <th>STREAM URL</th>
+                  <th style="text-align: right;">ACTIONS</th>
+                </tr>
+              </thead>
+              <tbody id="liveTableBody">
+                <tr>
+                  <td colspan="5" style="text-align:center; padding:30px; color:var(--text-4);">Loading live classes...
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
     </div>
 
     <!-- =========================================================
@@ -2706,14 +3236,22 @@
       <div class="tbl-card">
         <div class="tbl-head" style="flex-wrap: wrap; gap: 10px;">
           <div class="tbl-head-title" style="flex-wrap: wrap; gap: 8px;">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+              <circle cx="9" cy="7" r="4" />
+              <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+              <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+            </svg>
             <span style="font-weight:700;">Student Accounts</span>
-            <span class="status-pill" id="badgeStudentCount" style="padding: 2px 8px; font-size: 0.72rem;">0 Students</span>
-            <span class="status-pill pill-pending" id="badgePendingCount" style="cursor:pointer;" onclick="filterStudents('pending')">
+            <span class="status-pill" id="badgeStudentCount" style="padding: 2px 8px; font-size: 0.72rem;">0
+              Students</span>
+            <span class="status-pill pill-pending" id="badgePendingCount" style="cursor:pointer;"
+              onclick="filterStudents('pending')">
               <span style="width:7px; height:7px; border-radius:50%; background:#eab308; display:inline-block;"></span>
               <span id="badgePendingText">0 Pending</span>
             </span>
-            <span class="status-pill status-pill-online" id="badgeOnlineCount" style="cursor:pointer;" onclick="filterStudents('online')">
+            <span class="status-pill status-pill-online" id="badgeOnlineCount" style="cursor:pointer;"
+              onclick="filterStudents('online')">
               <span class="status-dot" style="background:#22c55e; animation:greenPulseDot 1.5s infinite;"></span>
               <span id="badgeOnlineText">0 Online Now</span>
             </span>
@@ -2721,21 +3259,31 @@
           <div class="tbl-tools" style="flex-wrap: wrap; gap: 8px;">
             <!-- Filter All / Pending / Approved / Online -->
             <div class="student-filter-toolbar">
-              <button id="btnFilterAllStudents" type="button" class="btn-sm" style="background:var(--bg-3); border:none; border-radius:var(--r-pill); font-weight:700; color:var(--text-0); padding:4px 10px; cursor:pointer; font-size:0.75rem;" onclick="filterStudents('all')">
+              <button id="btnFilterAllStudents" type="button" class="btn-sm"
+                style="background:var(--bg-3); border:none; border-radius:var(--r-pill); font-weight:700; color:var(--text-0); padding:4px 10px; cursor:pointer; font-size:0.75rem;"
+                onclick="filterStudents('all')">
                 All (<span id="cntAllStudents">0</span>)
               </button>
-              <button id="btnFilterPendingStudents" type="button" class="btn-sm" style="background:transparent; border:none; border-radius:var(--r-pill); font-weight:700; color:#b45309; padding:4px 10px; cursor:pointer; font-size:0.75rem; display:inline-flex; align-items:center; gap:4px;" onclick="filterStudents('pending')">
+              <button id="btnFilterPendingStudents" type="button" class="btn-sm"
+                style="background:transparent; border:none; border-radius:var(--r-pill); font-weight:700; color:#b45309; padding:4px 10px; cursor:pointer; font-size:0.75rem; display:inline-flex; align-items:center; gap:4px;"
+                onclick="filterStudents('pending')">
                 ⏳ Pending (<span id="cntPendingStudents">0</span>)
               </button>
-              <button id="btnFilterApprovedStudents" type="button" class="btn-sm" style="background:transparent; border:none; border-radius:var(--r-pill); font-weight:700; color:#15803d; padding:4px 10px; cursor:pointer; font-size:0.75rem; display:inline-flex; align-items:center; gap:4px;" onclick="filterStudents('approved')">
+              <button id="btnFilterApprovedStudents" type="button" class="btn-sm"
+                style="background:transparent; border:none; border-radius:var(--r-pill); font-weight:700; color:#15803d; padding:4px 10px; cursor:pointer; font-size:0.75rem; display:inline-flex; align-items:center; gap:4px;"
+                onclick="filterStudents('approved')">
                 ✅ Approved (<span id="cntApprovedStudents">0</span>)
               </button>
-              <button id="btnFilterOnlineStudents" type="button" class="btn-sm" style="background:transparent; border:none; border-radius:var(--r-pill); font-weight:700; color:#16a34a; padding:4px 10px; cursor:pointer; font-size:0.75rem; display:inline-flex; align-items:center; gap:4px;" onclick="filterStudents('online')">
-                <span style="width:7px; height:7px; border-radius:50%; background:#22c55e; display:inline-block; animation:greenPulseDot 1.5s infinite;"></span>
+              <button id="btnFilterOnlineStudents" type="button" class="btn-sm"
+                style="background:transparent; border:none; border-radius:var(--r-pill); font-weight:700; color:#16a34a; padding:4px 10px; cursor:pointer; font-size:0.75rem; display:inline-flex; align-items:center; gap:4px;"
+                onclick="filterStudents('online')">
+                <span
+                  style="width:7px; height:7px; border-radius:50%; background:#22c55e; display:inline-block; animation:greenPulseDot 1.5s infinite;"></span>
                 Online (<span id="cntOnlineStudents">0</span>)
               </button>
             </div>
-            <button class="btn btn-green btn-sm" onclick="openAddStudentModal()" style="display:inline-flex; align-items:center; gap:4px;">
+            <button class="btn btn-green btn-sm" onclick="openAddStudentModal()"
+              style="display:inline-flex; align-items:center; gap:4px;">
               <span>+ Add Student</span>
             </button>
           </div>
@@ -2756,7 +3304,8 @@
             </thead>
             <tbody id="usersTableBody">
               <tr>
-                <td colspan="7" style="text-align:center; padding:30px; color:var(--text-4);">Loading students from database...</td>
+                <td colspan="7" style="text-align:center; padding:30px; color:var(--text-4);">Loading students from
+                  database...</td>
               </tr>
             </tbody>
           </table>
@@ -2796,7 +3345,8 @@
             </thead>
             <tbody id="chatMonitorBody">
               <tr>
-                <td colspan="4" style="text-align:center; padding:30px; color:var(--text-4);">Loading chat messages...</td>
+                <td colspan="4" style="text-align:center; padding:30px; color:var(--text-4);">Loading chat messages...
+                </td>
               </tr>
             </tbody>
           </table>
@@ -2811,7 +3361,10 @@
     <div class="admin-modal-box" style="max-width: 480px;">
       <div class="admin-modal-head">
         <h3 class="admin-modal-title">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+            <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
+          </svg>
           <span>Edit Student Account</span>
         </h3>
         <button type="button" class="admin-modal-close" onclick="closeEditStudentModal()">✕</button>
@@ -2822,10 +3375,15 @@
 
         <!-- Student ID Field -->
         <div class="field" style="margin-bottom: 14px;">
-          <label style="font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-3); font-weight: 700;">Student ID</label>
+          <label
+            style="font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-3); font-weight: 700;">Student
+            ID</label>
           <div style="display: flex; gap: 8px;">
-            <input type="text" id="editStudentIdDisplay" readonly style="font-family: 'JetBrains Mono', monospace; font-size: 0.82rem; cursor: default; letter-spacing: 0.02em;">
-            <button type="button" class="btn btn-sm btn-outline" style="white-space: nowrap; font-size: 0.75rem; padding: 0 12px;" onclick="copyStudentIdFromModal()" title="Copy Student ID">📋 Copy</button>
+            <input type="text" id="editStudentIdDisplay" readonly
+              style="font-family: 'JetBrains Mono', monospace; font-size: 0.82rem; cursor: default; letter-spacing: 0.02em;">
+            <button type="button" class="btn btn-sm btn-outline"
+              style="white-space: nowrap; font-size: 0.75rem; padding: 0 12px;" onclick="copyStudentIdFromModal()"
+              title="Copy Student ID">📋 Copy</button>
           </div>
         </div>
 
@@ -2851,14 +3409,18 @@
         <div class="field" style="margin-top: 14px;">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
             <label style="margin-bottom: 0;">Password</label>
-            <button type="button" class="btn btn-sm btn-outline" style="padding: 2px 10px; font-size: 0.74rem;" onclick="generateEditStudentPassword()">🎲 Generate New Password</button>
+            <button type="button" class="btn btn-sm btn-outline" style="padding: 2px 10px; font-size: 0.74rem;"
+              onclick="generateEditStudentPassword()">🎲 Generate New Password</button>
           </div>
-          <input type="text" id="editStudentPasswordInput" placeholder="Enter new password or leave blank to keep unchanged">
+          <input type="text" id="editStudentPasswordInput"
+            placeholder="Enter new password or leave blank to keep unchanged">
         </div>
 
         <div class="field" style="margin-top: 12px; margin-bottom: 16px;">
-          <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; margin: 0; font-size: 0.85rem; color: var(--text-1); font-weight: 500;">
-            <input type="checkbox" id="editStudentResetSessionCheckbox" style="accent-color: var(--blue); width: 16px; height: 16px; cursor: pointer;">
+          <label
+            style="display: flex; align-items: center; gap: 8px; cursor: pointer; margin: 0; font-size: 0.85rem; color: var(--text-1); font-weight: 500;">
+            <input type="checkbox" id="editStudentResetSessionCheckbox"
+              style="accent-color: var(--blue); width: 16px; height: 16px; cursor: pointer;">
             <span>Reset Device</span>
             <span id="editStudentDeviceStatusText" style="font-size: 0.78rem;"></span>
           </label>
@@ -2894,10 +3456,12 @@
         <div class="field">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
             <label style="margin-bottom:0;">Initial Password</label>
-            <button type="button" class="btn btn-sm btn-outline" style="padding:2px 8px; font-size:0.72rem;" onclick="generateAddStudentPassword()">🎲 Random Password</button>
+            <button type="button" class="btn btn-sm btn-outline" style="padding:2px 8px; font-size:0.72rem;"
+              onclick="generateAddStudentPassword()">🎲 Random Password</button>
           </div>
           <input type="text" id="addStudentPasswordInput" placeholder="Min 6 characters" required>
-          <span style="font-size:0.75rem; color:var(--text-4); margin-top:4px; display:block;">Student will use this email and password to log in.</span>
+          <span style="font-size:0.75rem; color:var(--text-4); margin-top:4px; display:block;">Student will use this
+            email and password to log in.</span>
         </div>
         <div class="field">
           <label>Approval Status</label>
@@ -2928,19 +3492,23 @@
         <input type="hidden" id="setPasswordUserId" value="">
         <input type="hidden" id="setPasswordEmail" value="">
         <input type="hidden" id="setPasswordName" value="">
-        
-        <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:10px 14px; margin-bottom:14px;">
+
+        <div
+          style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:10px 14px; margin-bottom:14px;">
           <div style="font-size:0.78rem; color:#64748b; text-transform:uppercase; font-weight:700;">Student</div>
-          <div id="setPasswordDisplayInfo" style="font-size:0.95rem; font-weight:700; color:var(--text-0); margin-top:2px;"></div>
+          <div id="setPasswordDisplayInfo"
+            style="font-size:0.95rem; font-weight:700; color:var(--text-0); margin-top:2px;"></div>
         </div>
 
         <div class="field">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
             <label style="margin-bottom:0;">New Password</label>
-            <button type="button" class="btn btn-sm btn-outline" style="padding:2px 8px; font-size:0.72rem;" onclick="generateModalPassword()">🎲 Random Password</button>
+            <button type="button" class="btn btn-sm btn-outline" style="padding:2px 8px; font-size:0.72rem;"
+              onclick="generateModalPassword()">🎲 Random Password</button>
           </div>
           <input type="text" id="setPasswordInput" placeholder="Min 6 characters" required>
-          <span style="font-size:0.75rem; color:var(--text-4); margin-top:4px; display:block;">Saving this will also automatically approve the student account.</span>
+          <span style="font-size:0.75rem; color:var(--text-4); margin-top:4px; display:block;">Saving this will also
+            automatically approve the student account.</span>
         </div>
 
         <div class="admin-modal-actions" style="gap:8px;">
@@ -2968,11 +3536,13 @@
         <p style="font-size:0.85rem; color:var(--text-3); margin-bottom:10px;">
           Copy this message and send it to the student via WhatsApp / Telegram / SMS:
         </p>
-        <textarea id="credentialsBox" readonly rows="7" style="width:100%; font-family:'JetBrains Mono',monospace; font-size:0.82rem; padding:10px; border-radius:8px; border:1px solid #cbd5e1; background:#f8fafc; color:#0f172a; resize:none;"></textarea>
+        <textarea id="credentialsBox" readonly rows="7"
+          style="width:100%; font-family:'JetBrains Mono',monospace; font-size:0.82rem; padding:10px; border-radius:8px; border:1px solid #cbd5e1; background:#f8fafc; color:#0f172a; resize:none;"></textarea>
       </div>
       <div class="admin-modal-actions">
         <button type="button" class="btn btn-outline btn-sm" onclick="closeCredentialsModal()">Done</button>
-        <button type="button" class="btn btn-sm btn-green" id="btnCopyCreds" onclick="copyCredentialsFromModal()">📋 Copy Credentials</button>
+        <button type="button" class="btn btn-sm btn-green" id="btnCopyCreds" onclick="copyCredentialsFromModal()">📋
+          Copy Credentials</button>
       </div>
     </div>
   </div>
@@ -3062,7 +3632,8 @@
   </div>
 
   <!-- UNIVERSAL CONFIRMATION MODAL (COMPACT & PROFESSIONAL) -->
-  <div id="universalConfirmModal" class="admin-modal-backdrop" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle">
+  <div id="universalConfirmModal" class="admin-modal-backdrop" style="display: none;" role="dialog" aria-modal="true"
+    aria-labelledby="confirmModalTitle">
     <div class="confirm-modal-box danger-theme" id="confirmModalBox" onclick="event.stopPropagation()">
       <div class="confirm-icon-wrapper">
         <div class="confirm-icon-circle danger-glow" id="confirmModalIcon">🗑️</div>
@@ -3072,7 +3643,7 @@
       </div>
       <h3 class="confirm-modal-title" id="confirmModalTitle">Delete Item?</h3>
       <p class="confirm-modal-desc" id="confirmModalDesc">Please confirm to proceed.</p>
-      
+
       <div class="confirm-item-card" id="confirmItemCard" style="display: none;">
         <div class="confirm-item-type" id="confirmItemType">SUBJECT</div>
         <div class="confirm-item-name" id="confirmItemName">Title</div>
@@ -3095,44 +3666,64 @@
   </div>
 
   <!-- BULK REAL TITLES PASTE / BYPASS MODAL -->
-  <div class="admin-modal-backdrop" id="pasteTitlesModal" style="display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.65); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); z-index: 10001; align-items: center; justify-content: center; padding: 16px;" role="dialog" aria-modal="true" onclick="if(event.target === this) closePasteTitlesModal()">
-    <div class="confirm-modal-box" style="max-width: 560px; width: 100%; max-height: 90vh; overflow-y: auto; padding: 24px; text-align: left; margin: auto; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.35); border-radius: 14px;" onclick="event.stopPropagation()">
+  <div class="admin-modal-backdrop" id="pasteTitlesModal"
+    style="display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.65); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); z-index: 10001; align-items: center; justify-content: center; padding: 16px;"
+    role="dialog" aria-modal="true" onclick="if(event.target === this) closePasteTitlesModal()">
+    <div class="confirm-modal-box"
+      style="max-width: 560px; width: 100%; max-height: 90vh; overflow-y: auto; padding: 24px; text-align: left; margin: auto; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.35); border-radius: 14px;"
+      onclick="event.stopPropagation()">
       <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px;">
         <div style="display: flex; align-items: center; gap: 10px;">
-          <div style="width: 38px; height: 38px; border-radius: 10px; background: rgba(59, 130, 246, 0.15); color: var(--blue); display: flex; align-items: center; justify-content: center; font-size: 1.25rem;">
+          <div
+            style="width: 38px; height: 38px; border-radius: 10px; background: rgba(59, 130, 246, 0.15); color: var(--blue); display: flex; align-items: center; justify-content: center; font-size: 1.25rem;">
             📋
           </div>
           <div>
-            <h3 style="margin: 0; font-size: 1.1rem; color: var(--text-0); font-weight: 800;" id="pasteTitlesModalTitle">Set Real YouTube Titles</h3>
-            <p style="margin: 2px 0 0; font-size: 0.78rem; color: var(--text-3);" id="pasteTitlesModalSubtitle">Bypass YouTube private restrictions by pasting actual lecture names</p>
+            <h3 style="margin: 0; font-size: 1.1rem; color: var(--text-0); font-weight: 800;"
+              id="pasteTitlesModalTitle">Set Real YouTube Titles</h3>
+            <p style="margin: 2px 0 0; font-size: 0.78rem; color: var(--text-3);" id="pasteTitlesModalSubtitle">Bypass
+              YouTube private restrictions by pasting actual lecture names</p>
           </div>
         </div>
-        <button type="button" onclick="closePasteTitlesModal()" style="background: none; border: none; font-size: 1.2rem; color: var(--text-4); cursor: pointer; padding: 4px;">✕</button>
+        <button type="button" onclick="closePasteTitlesModal()"
+          style="background: none; border: none; font-size: 1.2rem; color: var(--text-4); cursor: pointer; padding: 4px;">✕</button>
       </div>
 
       <div class="confirm-item-card" style="margin-bottom: 14px; font-size: 0.8rem; line-height: 1.45;">
-        💡 <strong>Quick Instructions:</strong> Paste real lecture names line by line (one title per line). They will automatically match in order (<code>#1, #2, #3...</code>).
+        💡 <strong>Quick Instructions:</strong> Paste real lecture names line by line (one title per line). They will
+        automatically match in order (<code>#1, #2, #3...</code>).
       </div>
 
       <div class="field" style="margin-bottom: 12px;">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-          <label style="margin: 0; font-size: 0.82rem; font-weight: 700; color: var(--text-1);">Paste Lecture Titles (1 per line):</label>
-          <span id="pasteTitlesCountBadge" style="font-size: 0.75rem; font-weight: 700; color: var(--blue); font-family: monospace;">0 titles detected</span>
+          <label style="margin: 0; font-size: 0.82rem; font-weight: 700; color: var(--text-1);">Paste Lecture Titles (1
+            per line):</label>
+          <span id="pasteTitlesCountBadge"
+            style="font-size: 0.75rem; font-weight: 700; color: var(--blue); font-family: monospace;">0 titles
+            detected</span>
         </div>
-        <textarea id="txtBulkRealTitles" rows="8" placeholder="Trigonometric Ratios & Angles&#10;Trigonometric Identities&#10;Height and Distance Part 1&#10;Height and Distance Part 2&#10;..." style="width: 100%; border: 1.5px solid #cbd5e1; border-radius: 8px; padding: 10px; font-size: 0.84rem; font-family: inherit; line-height: 1.45; resize: vertical;" oninput="updatePasteTitlesCount()"></textarea>
+        <textarea id="txtBulkRealTitles" rows="8"
+          placeholder="Trigonometric Ratios & Angles&#10;Trigonometric Identities&#10;Height and Distance Part 1&#10;Height and Distance Part 2&#10;..."
+          style="width: 100%; border: 1.5px solid #cbd5e1; border-radius: 8px; padding: 10px; font-size: 0.84rem; font-family: inherit; line-height: 1.45; resize: vertical;"
+          oninput="updatePasteTitlesCount()"></textarea>
       </div>
 
-      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; flex-wrap: wrap; gap: 8px;">
-        <label style="display: flex; align-items: center; gap: 6px; font-size: 0.8rem; color: var(--text-2); cursor: pointer; margin: 0; user-select: none;">
-          <input type="checkbox" id="chkCleanPrefixes" checked onchange="updatePasteTitlesCount()" style="width: 15px; height: 15px; cursor: pointer;">
+      <div
+        style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; flex-wrap: wrap; gap: 8px;">
+        <label
+          style="display: flex; align-items: center; gap: 6px; font-size: 0.8rem; color: var(--text-2); cursor: pointer; margin: 0; user-select: none;">
+          <input type="checkbox" id="chkCleanPrefixes" checked onchange="updatePasteTitlesCount()"
+            style="width: 15px; height: 15px; cursor: pointer;">
           <span>Clean leading numbers (e.g. "01. Title" ➔ "Title")</span>
         </label>
         <span style="font-size: 0.76rem; color: var(--text-3);" id="pasteTitlesTargetInfo">Target: 0 lectures</span>
       </div>
 
       <div style="display: flex; justify-content: flex-end; gap: 10px;">
-        <button type="button" class="btn btn-outline" onclick="closePasteTitlesModal()" style="padding: 7px 16px; font-size: 0.85rem;">Cancel</button>
-        <button type="button" class="btn" id="btnApplyRealTitles" onclick="handleApplyRealTitles()" style="padding: 7px 20px; font-size: 0.85rem; font-weight: 700; background: var(--blue); color: #fff; border-color: var(--blue);">
+        <button type="button" class="btn btn-outline" onclick="closePasteTitlesModal()"
+          style="padding: 7px 16px; font-size: 0.85rem;">Cancel</button>
+        <button type="button" class="btn" id="btnApplyRealTitles" onclick="handleApplyRealTitles()"
+          style="padding: 7px 20px; font-size: 0.85rem; font-weight: 700; background: var(--blue); color: #fff; border-color: var(--blue);">
           <span>✅ Apply Titles</span>
         </button>
       </div>
@@ -3140,34 +3731,50 @@
   </div>
 
   <!-- AUTO-NUMBER TITLES MODAL -->
-  <div class="admin-modal-backdrop" id="autoNumberModal" style="display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.65); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); z-index: 10002; align-items: center; justify-content: center; padding: 16px;" role="dialog" aria-modal="true" onclick="if(event.target === this) closeAutoNumberModal()">
-    <div class="confirm-modal-box" style="max-width: 520px; width: 100%; max-height: 90vh; overflow-y: auto; padding: 24px; text-align: left; margin: auto; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.35); border-radius: 14px;" onclick="event.stopPropagation()">
+  <div class="admin-modal-backdrop" id="autoNumberModal"
+    style="display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.65); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); z-index: 10002; align-items: center; justify-content: center; padding: 16px;"
+    role="dialog" aria-modal="true" onclick="if(event.target === this) closeAutoNumberModal()">
+    <div class="confirm-modal-box"
+      style="max-width: 520px; width: 100%; max-height: 90vh; overflow-y: auto; padding: 24px; text-align: left; margin: auto; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.35); border-radius: 14px;"
+      onclick="event.stopPropagation()">
       <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px;">
         <div style="display: flex; align-items: center; gap: 10px;">
-          <div style="width: 38px; height: 38px; border-radius: 10px; background: rgba(245, 158, 11, 0.15); color: #d97706; display: flex; align-items: center; justify-content: center; font-size: 1.25rem;">
+          <div
+            style="width: 38px; height: 38px; border-radius: 10px; background: rgba(245, 158, 11, 0.15); color: #d97706; display: flex; align-items: center; justify-content: center; font-size: 1.25rem;">
             ⚡
           </div>
           <div>
-            <h3 style="margin: 0; font-size: 1.1rem; color: var(--text-0); font-weight: 800;" id="autoNumberModalTitle">Auto-Number Lecture Titles</h3>
-            <p style="margin: 2px 0 0; font-size: 0.78rem; color: var(--text-3);" id="autoNumberModalSubtitle">Generate clean sequential titles (e.g. Cartesian System – 01)</p>
+            <h3 style="margin: 0; font-size: 1.1rem; color: var(--text-0); font-weight: 800;" id="autoNumberModalTitle">
+              Auto-Number Lecture Titles</h3>
+            <p style="margin: 2px 0 0; font-size: 0.78rem; color: var(--text-3);" id="autoNumberModalSubtitle">Generate
+              clean sequential titles (e.g. Cartesian System – 01)</p>
           </div>
         </div>
-        <button type="button" onclick="closeAutoNumberModal()" style="background: none; border: none; font-size: 1.2rem; color: var(--text-4); cursor: pointer; padding: 4px;">✕</button>
+        <button type="button" onclick="closeAutoNumberModal()"
+          style="background: none; border: none; font-size: 1.2rem; color: var(--text-4); cursor: pointer; padding: 4px;">✕</button>
       </div>
 
       <div class="confirm-item-card" style="margin-bottom: 14px; font-size: 0.8rem; line-height: 1.45;">
-        💡 <strong>Instant Auto-Numbering:</strong> Prefix aur format select karein. Sabhi lectures turant <code>01, 02, 03...</code> order me number ho jayenge.
+        💡 <strong>Instant Auto-Numbering:</strong> Prefix aur format select karein. Sabhi lectures turant
+        <code>01, 02, 03...</code> order me number ho jayenge.
       </div>
 
       <div class="field" style="margin-bottom: 12px;">
-        <label style="margin-bottom: 6px; font-size: 0.82rem; font-weight: 700; color: var(--text-1);">Title Prefix (Chapter / Subject Name):</label>
-        <input type="text" id="autoNumberPrefix" placeholder="e.g. Cartesian System" style="width: 100%; border: 1.5px solid var(--border); border-radius: 8px; padding: 9px 12px; font-size: 0.88rem; font-weight: 600;" oninput="updateAutoNumberPreview()" onkeydown="if(event.key==='Enter'){event.preventDefault();handleApplyAutoNumber();}">
+        <label style="margin-bottom: 6px; font-size: 0.82rem; font-weight: 700; color: var(--text-1);">Title Prefix
+          (Chapter / Subject Name):</label>
+        <input type="text" id="autoNumberPrefix" placeholder="e.g. Cartesian System"
+          style="width: 100%; border: 1.5px solid var(--border); border-radius: 8px; padding: 9px 12px; font-size: 0.88rem; font-weight: 600;"
+          oninput="updateAutoNumberPreview()"
+          onkeydown="if(event.key==='Enter'){event.preventDefault();handleApplyAutoNumber();}">
       </div>
 
       <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px;">
         <div class="field" style="margin-bottom: 0;">
-          <label style="margin-bottom: 6px; font-size: 0.8rem; font-weight: 700; color: var(--text-1);">Separator:</label>
-          <select id="autoNumberSeparator" class="select-sm" style="width: 100%; padding: 8px; border-radius: 8px; border: 1.5px solid var(--border); font-size: 0.84rem; font-weight: 600;" onchange="updateAutoNumberPreview()">
+          <label
+            style="margin-bottom: 6px; font-size: 0.8rem; font-weight: 700; color: var(--text-1);">Separator:</label>
+          <select id="autoNumberSeparator" class="select-sm"
+            style="width: 100%; padding: 8px; border-radius: 8px; border: 1.5px solid var(--border); font-size: 0.84rem; font-weight: 600;"
+            onchange="updateAutoNumberPreview()">
             <option value=" – ">" – " (En-dash, e.g. Name – 01)</option>
             <option value=" - ">" - " (Hyphen, e.g. Name - 01)</option>
             <option value=" ">" " (Space only, e.g. Name 01)</option>
@@ -3176,8 +3783,11 @@
           </select>
         </div>
         <div class="field" style="margin-bottom: 0;">
-          <label style="margin-bottom: 6px; font-size: 0.8rem; font-weight: 700; color: var(--text-1);">Numbering Format:</label>
-          <select id="autoNumberDigits" class="select-sm" style="width: 100%; padding: 8px; border-radius: 8px; border: 1.5px solid var(--border); font-size: 0.84rem; font-weight: 600;" onchange="updateAutoNumberPreview()">
+          <label style="margin-bottom: 6px; font-size: 0.8rem; font-weight: 700; color: var(--text-1);">Numbering
+            Format:</label>
+          <select id="autoNumberDigits" class="select-sm"
+            style="width: 100%; padding: 8px; border-radius: 8px; border: 1.5px solid var(--border); font-size: 0.84rem; font-weight: 600;"
+            onchange="updateAutoNumberPreview()">
             <option value="2digits">01, 02, 03... (2 Digits)</option>
             <option value="1digit">1, 2, 3... (1 Digit)</option>
             <option value="part">Part 01, Part 02...</option>
@@ -3189,16 +3799,21 @@
       <div class="field" style="margin-bottom: 16px;">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
           <label style="margin: 0; font-size: 0.8rem; font-weight: 700; color: var(--text-1);">Live Preview:</label>
-          <span id="autoNumberTargetBadge" style="font-size: 0.75rem; font-weight: 700; color: var(--blue); font-family: monospace;">Target: 0 lectures</span>
+          <span id="autoNumberTargetBadge"
+            style="font-size: 0.75rem; font-weight: 700; color: var(--blue); font-family: monospace;">Target: 0
+            lectures</span>
         </div>
-        <div id="autoNumberPreviewBox" style="border: 1.5px dashed #94a3b8; border-radius: 8px; padding: 10px 14px; font-family: monospace; font-size: 0.82rem; line-height: 1.6; max-height: 110px; overflow-y: auto;">
+        <div id="autoNumberPreviewBox"
+          style="border: 1.5px dashed #94a3b8; border-radius: 8px; padding: 10px 14px; font-family: monospace; font-size: 0.82rem; line-height: 1.6; max-height: 110px; overflow-y: auto;">
           <!-- Realtime preview lines -->
         </div>
       </div>
 
       <div style="display: flex; justify-content: flex-end; gap: 10px;">
-        <button type="button" class="btn btn-outline" onclick="closeAutoNumberModal()" style="padding: 7px 16px; font-size: 0.85rem;">Cancel</button>
-        <button type="button" class="btn" id="btnApplyAutoNumber" onclick="handleApplyAutoNumber()" style="padding: 7px 22px; font-size: 0.85rem; font-weight: 700; background: #f59e0b; color: #fff; border-color: #d97706;">
+        <button type="button" class="btn btn-outline" onclick="closeAutoNumberModal()"
+          style="padding: 7px 16px; font-size: 0.85rem;">Cancel</button>
+        <button type="button" class="btn" id="btnApplyAutoNumber" onclick="handleApplyAutoNumber()"
+          style="padding: 7px 22px; font-size: 0.85rem; font-weight: 700; background: #f59e0b; color: #fff; border-color: #d97706;">
           <span>⚡ Apply Auto-Numbering</span>
         </button>
       </div>
@@ -3207,6 +3822,7 @@
 
   <div class="toast-container"></div>
   <script src="store.js?v=3.2"></script>
+  <script src="store.js?v=3.3"></script>
 
   <script>
     // ===== STATE =====
@@ -3375,7 +3991,7 @@
       const input = document.getElementById('adminPasswordInput');
       const isPwd = input.type === 'password';
       input.type = isPwd ? 'text' : 'password';
-      document.getElementById('eyeIcon').innerHTML = isPwd 
+      document.getElementById('eyeIcon').innerHTML = isPwd
         ? `<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/>`
         : `<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>`;
     }
@@ -3544,7 +4160,7 @@
       // 2. Background Fresh Network Sync
       try {
         if (window.DB && DB.syncCloudChapterPlaylists) {
-          try { await DB.syncCloudChapterPlaylists(); } catch (e) {}
+          try { await DB.syncCloudChapterPlaylists(); } catch (e) { }
         }
 
         [allSubjects, allChapters, allLectures, allLiveClasses] = await Promise.all([
@@ -3560,7 +4176,7 @@
 
         // Automated self-healing duplicate cleanup
         if (window.DB && DB.cleanupAllLectureDuplicates) {
-          try { await DB.cleanupAllLectureDuplicates(); } catch (e) {}
+          try { await DB.cleanupAllLectureDuplicates(); } catch (e) { }
           allLectures = await DB.getAllLectures();
         }
 
@@ -3574,7 +4190,7 @@
           }
           // Auto-prune any stale linked playlists belonging to deleted chapters before UI render & auto-sync
           if (window.DB && DB.pruneOrphanChapterPlaylists) {
-            try { await DB.pruneOrphanChapterPlaylists(allChapters); } catch (e) {}
+            try { await DB.pruneOrphanChapterPlaylists(allChapters); } catch (e) { }
           }
         }
 
@@ -3841,7 +4457,7 @@
     function populateChapterDropdowns() {
       const filterSel = document.getElementById('filterChapterSelect');
       if (filterSel) {
-        filterSel.innerHTML = '<option value="">All Chapters</option>' + 
+        filterSel.innerHTML = '<option value="">All Chapters</option>' +
           allChapters.map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('');
       }
     }
@@ -3942,8 +4558,8 @@
       }
 
       // Check for duplicate chapter in this subject
-      const existing = allChapters.find(c => 
-        String(c.subject_id) === String(subId) && 
+      const existing = allChapters.find(c =>
+        String(c.subject_id) === String(subId) &&
         c.name.trim().toLowerCase() === name.toLowerCase()
       );
       if (existing) {
@@ -4007,7 +4623,7 @@
       }
 
       if (window.DB && DB.setChapterPlaylist) {
-        try { DB.setChapterPlaylist(strId, null); } catch (e) {}
+        try { DB.setChapterPlaylist(strId, null); } catch (e) { }
       }
       populateChapterDropdowns();
       renderChaptersTagList();
@@ -4035,7 +4651,7 @@
     async function handleSyncChapter(chapterId, event) {
       if (event) event.stopPropagation();
       if (!window.DB || !DB.syncChapterWithPlaylist) return;
-      
+
       const tagSync = document.getElementById(`syncTag_${chapterId}`);
       const syncLbl = tagSync ? tagSync.querySelector('.sync-lbl') : null;
       if (tagSync) tagSync.classList.add('spinning');
@@ -4143,7 +4759,7 @@
       if (!window.DB || !DB.getAllChapterPlaylists || !DB.syncChapterWithPlaylist) return;
 
       if (DB.pruneOrphanChapterPlaylists && Array.isArray(allChapters) && allChapters.length > 0) {
-        try { await DB.pruneOrphanChapterPlaylists(allChapters); } catch (e) {}
+        try { await DB.pruneOrphanChapterPlaylists(allChapters); } catch (e) { }
       }
 
       const validChapIds = (Array.isArray(allChapters) && allChapters.length > 0)
@@ -4401,7 +5017,7 @@
 
     async function handleDeleteLecture(id, chapterId, btnEl, evt) {
       if (evt) {
-        try { evt.stopPropagation(); evt.preventDefault(); } catch(e) {}
+        try { evt.stopPropagation(); evt.preventDefault(); } catch (e) { }
       }
       const lec = allLectures.find(l => String(l.id) === String(id));
       const lecTitle = lec ? (lec.title || 'Untitled Lecture') : 'Lecture';
@@ -4429,7 +5045,7 @@
         tr.style.transition = 'all 0.18s ease';
         tr.style.opacity = '0';
         tr.style.transform = 'translateX(20px)';
-        setTimeout(() => { try { tr.remove(); } catch(e) {} }, 180);
+        setTimeout(() => { try { tr.remove(); } catch (e) { } }, 180);
       }
       allLectures = allLectures.filter(l => String(l.id) !== String(id));
       filterLecturesTable(); // 0ms INSTANT
@@ -4824,7 +5440,7 @@
           const chapLecs = allLectures
             .filter(l => String(l.chapter_id) === String(chapId))
             .sort((a, b) => (parseInt(a.sort_order, 10) || 1) - (parseInt(b.sort_order, 10) || 1));
-          
+
           if (!chapLecs.length) {
             DB.showToast('No lectures in this chapter', 'error');
             return;
@@ -4945,8 +5561,8 @@
         // 1. Auto-create or resolve Chapter (Prevent Duplicates)
         if (autoCreate || !chapterId) {
           const chapName = (currentPlaylistTitle || 'New Chapter').trim();
-          const existingChap = allChapters.find(c => 
-            c.subject_id === subjectId && 
+          const existingChap = allChapters.find(c =>
+            c.subject_id === subjectId &&
             c.name.trim().toLowerCase() === chapName.toLowerCase()
           );
 
@@ -5098,8 +5714,8 @@
           try {
             const d = new Date(item.scheduled_at);
             const pad = (n) => String(n).padStart(2, '0');
-            sch.value = `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-          } catch(e) { sch.value = ''; }
+            sch.value = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+          } catch (e) { sch.value = ''; }
         } else {
           sch.value = '';
         }
@@ -5285,7 +5901,7 @@
 
     async function handleDeleteLive(id, btnEl, evt) {
       if (evt) {
-        try { evt.stopPropagation(); evt.preventDefault(); } catch(e) {}
+        try { evt.stopPropagation(); evt.preventDefault(); } catch (e) { }
       }
       const item = allLiveClasses.find(c => isSameLiveId(c, id));
       const liveTitle = item ? (item.title || 'Live Class') : 'Live Class';
@@ -5307,7 +5923,7 @@
       });
 
       if (!confirmed) return;
-      
+
       // 0ms instant visual DOM removal
       const tr = btnEl ? btnEl.closest('tr') : (evt && evt.target ? evt.target.closest('tr') : null);
       if (tr) {
@@ -5323,7 +5939,7 @@
       if (allLiveClasses.length === 0) {
         renderLiveClassesTable();
       } else if (tr) {
-        setTimeout(() => { try { tr.remove(); } catch(e) {} }, 180);
+        setTimeout(() => { try { tr.remove(); } catch (e) { } }, 180);
       } else {
         renderLiveClassesTable();
       }
@@ -5367,7 +5983,7 @@
             if (autoSyncChk) autoSyncChk.checked = remoteCfg.enabled !== false && remoteCfg.autoAlertSync !== false;
             updateTelegramStatusBadge(remoteCfg);
           }
-        }).catch(() => {});
+        }).catch(() => { });
       }
     }
 
@@ -5550,7 +6166,7 @@
         // Save to cache for instant 0ms loads next time
         try {
           localStorage.setItem('cp_cached_users', JSON.stringify(allUsers));
-        } catch (e) {}
+        } catch (e) { }
 
         updateStudentCounts();
         renderUsersTableRows();
@@ -5571,7 +6187,7 @@
         // ☁️ Initial silent background Cloudflare sync (zero manual clicks required)
         if (!window._cfInitialSynced && window.DB && typeof DB.syncCloudflareStudents === 'function') {
           window._cfInitialSynced = true;
-          DB.syncCloudflareStudents().catch(() => {});
+          DB.syncCloudflareStudents().catch(() => { });
         }
       } catch (e) {
         if (!allUsers || !allUsers.length) {
@@ -5874,7 +6490,7 @@
       }
       try {
         localStorage.setItem('cp_cached_users', JSON.stringify(allUsers));
-      } catch (e) {}
+      } catch (e) { }
 
       // 3. Smooth In-Place DOM Update
       const row = (btnEl ? btnEl.closest('tr') : null) || document.querySelector(`#usersTableBody tr[data-user-email="${cleanEmail}"]`);
@@ -5981,7 +6597,7 @@
       }
       try {
         localStorage.setItem('cp_cached_users', JSON.stringify(allUsers));
-      } catch (e) {}
+      } catch (e) { }
 
       // 3. Smooth In-Place DOM Update
       const row = (btnEl ? btnEl.closest('tr') : null) || document.querySelector(`#usersTableBody tr[data-user-email="${cleanEmail}"]`);
@@ -6202,24 +6818,24 @@
     function showCredentialsModal(email, password, name) {
       const modal = document.getElementById('credentialsModal');
       if (!modal) return;
-      const origin = (window.location.origin && window.location.origin !== 'null') 
-        ? window.location.origin 
+      const origin = (window.location.origin && window.location.origin !== 'null')
+        ? window.location.origin
         : (window.location.protocol + '//' + window.location.host);
       const loginUrl = origin + '/login.html';
       const msg = `🎓 *SPIDER CLASSES - Login Credentials*\n👤 Name: ${name || 'Student'}\n📧 Email: ${email}\n🔑 Password: ${password}\n🌐 Login Link: ${loginUrl}\n\n*Note:* Log in with your email and password to access live classes and recordings.`;
-      
+
       const box = document.getElementById('credentialsBox');
       if (box) box.value = msg;
-      
+
       modal.style.display = 'flex';
       // Automatically copy to clipboard if supported
       try {
         if (navigator.clipboard && navigator.clipboard.writeText) {
           navigator.clipboard.writeText(msg).then(() => {
             DB.showToast('Credentials copied to clipboard!', 'info');
-          }).catch(() => {});
+          }).catch(() => { });
         }
-      } catch(e) {}
+      } catch (e) { }
     }
 
     function closeCredentialsModal() {
@@ -6291,7 +6907,7 @@
 
     async function handleDeleteUser(userId, email, btnEl, evt) {
       if (evt) {
-        try { evt.stopPropagation(); evt.preventDefault(); } catch(e) {}
+        try { evt.stopPropagation(); evt.preventDefault(); } catch (e) { }
       }
       const user = allUsers.find(u => u.id === userId || (u.email && u.email.toLowerCase() === (email || '').toLowerCase()));
       const userName = user ? (user.name || user.email) : (email || 'Student');
@@ -6320,7 +6936,7 @@
         tr.style.transition = 'all 0.18s ease';
         tr.style.opacity = '0';
         tr.style.transform = 'translateX(20px)';
-        setTimeout(() => { try { tr.remove(); } catch(e) {} }, 180);
+        setTimeout(() => { try { tr.remove(); } catch (e) { } }, 180);
       }
       // Optimistic instant delete from UI (0ms!)
       const cEmail = (email || '').toLowerCase().trim();
@@ -6538,7 +7154,7 @@
         overrides[email] = overrideData;
         if (oldEmail && oldEmail !== email) overrides[oldEmail] = overrideData;
         localStorage.setItem('sp_user_overrides', JSON.stringify(overrides));
-      } catch (e) {}
+      } catch (e) { }
 
       updateStudentCounts();
       renderUsersTableRows();
@@ -6562,7 +7178,7 @@
       }).then(res => {
         try {
           localStorage.setItem('cp_cached_users', JSON.stringify(allUsers));
-        } catch (e) {}
+        } catch (e) { }
 
         _lastAdminChatSig = '';
         if (typeof loadChatMessages === 'function') loadChatMessages();
@@ -6676,7 +7292,7 @@
         const isTeacher = (m.role === 'admin' || (m.email && m.email.toLowerCase().includes('admin')));
         const displayName = isTeacher ? '👑 Admin' : ((window.DB && DB.getStudentNameByEmail) ? DB.getStudentNameByEmail(m.email, m.sender_name) : (m.sender_name || 'Student'));
         const isLive = m.chat_type === 'live';
-        const typeBadge = isLive 
+        const typeBadge = isLive
           ? `<span style="display:inline-block;padding:2px 6px;border-radius:4px;font-size:0.65rem;font-weight:700;background:rgba(239,68,68,0.15);color:#f87171;border:1px solid rgba(239,68,68,0.3);margin-left:6px;">LIVE STREAM</span>`
           : `<span style="display:inline-block;padding:2px 6px;border-radius:4px;font-size:0.65rem;font-weight:700;background:rgba(59,130,246,0.15);color:#60a5fa;border:1px solid rgba(59,130,246,0.3);margin-left:6px;">DOUBT CHAT</span>`;
         return `
@@ -6757,4 +7373,5 @@
     checkExistingAuth();
   </script>
 </body>
+
 </html>
